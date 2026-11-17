@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Verify Go changes and diagnose HTTP, Fx wiring, lifecycle, configuration, or PostgreSQL test failures. Use when selecting regression coverage or investigating test failures in this repository.
+description: Verify Go changes and diagnose HTTP, constructor wiring, lifecycle, configuration, or PostgreSQL test failures. Use when selecting regression coverage or investigating test failures in this repository.
 ---
 
 # Verify Go changes
@@ -13,10 +13,10 @@ The test paths below are discovery hints for the current tree; tests may be abse
 
 - HTTP parsing/envelopes: `internal/pkg/httpx` and `internal/delivery/http/read_test.go`.
 - Operation HTTP behavior: nearby tests in `internal/usecases`.
-- Dependency registration: locate `TestApplicationDependencyGraph`, which needs no live database.
-- Full CRUD and identity: `app/crud_test.go`.
-- Goal deletion/retained links: `app/goal_delete_test.go`.
-- Startup/shutdown and wiring: `cmd/main_test.go`; HTTP request draining and shutdown deadlines: `internal/server_test.go`. The root `main.go` calls `cmd.Run` in `cmd/main.go`, which owns startup, signal handling, and Fx wiring. Configuration uses environment-only `config.Load()`; there is no separate app package.
+- Dependency registration: locate `TestExplicitApplicationWiring`, which needs no live database.
+- Module composition and identity: `internal/usecases/module_test.go` and `internal/delivery/http/read_test.go`.
+- Goal deletion semantics: operation HTTP tests and disposable PostgreSQL integration coverage when present.
+- Startup/shutdown and wiring: `cmd/main_test.go`; HTTP request draining and shutdown deadlines: `internal/server_test.go`. The root `main.go` calls `cmd.Run` in `cmd/main.go`, which owns startup, signal handling, and constructor wiring. Configuration uses environment-only `config.Load()`; there is no separate app package.
 - Outbox/transactions: `internal/pkg/postgresql/outbox/outbox_test.go`.
 - Configuration environment overrides/defaults and startup validation: `config/config_test.go`. Configuration follows the insight-hub `Load()`/environment-helper pattern; malformed integers fall back to defaults, while invalid port ranges and database settings fail validation.
 

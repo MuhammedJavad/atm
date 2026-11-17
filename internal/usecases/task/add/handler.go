@@ -6,13 +6,10 @@ import (
 
 	"github.com/MuhammedJavad/atm/internal/domain/goal"
 
-	"go.uber.org/fx"
-
 	"github.com/MuhammedJavad/atm/internal/domain/task"
 )
 
 type Params struct {
-	fx.In
 	Goals  goal.Repository
 	Tasks  task.Repository
 	Logger *slog.Logger

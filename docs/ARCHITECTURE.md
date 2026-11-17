@@ -1,6 +1,6 @@
 # Architecture
 
-The root `main.go` calls `cmd.Run` in `cmd/main.go`, which owns startup, signal handling, and Fx wiring; the optional command is `serve`. Configuration uses `config.Load()` with environment helpers and defaults, matching the insight-hub pattern. Startup validates required settings. SIGINT/SIGTERM cancel startup or initiate shutdown; shutdown uses a fresh bounded context to drain HTTP requests before closing PostgreSQL. If draining reaches its deadline, HTTP connections are closed. Fx manages PostgreSQL and native HTTP server lifecycles. Structured logging uses `log/slog`.
+The root `main.go` calls `cmd.Run` in `cmd/main.go`, which owns startup, signal handling, and explicit constructor wiring; the optional command is `serve`. Configuration uses `config.Load()` with environment helpers and defaults, matching the insight-hub pattern. Startup validates required settings. SIGINT/SIGTERM cancel startup or initiate shutdown; shutdown uses a fresh bounded context to drain HTTP requests before closing PostgreSQL. If draining reaches its deadline, HTTP connections are closed. The command owns PostgreSQL and native HTTP server lifecycles explicitly. Startup has a 15-second timeout; database ping failures close the pool, HTTP startup failures close infrastructure, and shutdown drains HTTP with a fresh 15-second context before closing PostgreSQL. Unexpected HTTP serve failures also trigger cleanup. Structured logging uses `log/slog`.
 
 `internal/delivery/http` registers ten CRUD routes through `http.ServeMux`. Auth provides a fixed local identity. Observability assigns UUID request IDs, logs response timing and status, and records metrics. Security middleware limits request bodies and adds response headers.
 
@@ -9,3 +9,12 @@ The root `main.go` calls `cmd.Run` in `cmd/main.go`, which owns startup, signal 
 `internal/pkg/postgresql` provides shared persistence and context-carried transactions. Goal and task PostgreSQL adapters implement their domain repository contracts. Multiple related writes use UnitOfWork; single writes call the repository directly. The outbox follows the same transaction context and lives in `internal/pkg/postgresql/outbox`, with its contract in `pkg/outbox`.
 
 Supabase is accessed through its PostgreSQL connection URL. The application expects the database schema to be provisioned externally. The PostgreSQL integration helper supports isolated schemas when `ATM_TEST_POSTGRES` is configured; CI supplies PostgreSQL. Test source files are removed after successful verification and builds under the project cleanup convention.
+
+Dependency composition follows the existing module files:
+`internal/pkg/module.go` creates shared infrastructure;
+`internal/repository/module.go` creates repository interfaces;
+`internal/usecases/module.go` calls each operation's module constructor;
+`internal/delivery/http/module.go` registers the resulting named struct fields
+on the shared mux. Module functions use ordinary calls and return values.
+Adding a dependency requires updating a constructor call, so missing arguments
+are checked at compile time.

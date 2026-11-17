@@ -2,13 +2,13 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
-
-	"go.uber.org/fx"
+	"time"
 
 	"github.com/MuhammedJavad/atm/config"
 	"github.com/MuhammedJavad/atm/internal"
@@ -38,41 +38,39 @@ func run(ctx context.Context, args []string) error {
 	if err := cfg.Validate(); err != nil {
 		return err
 	}
-	return serve(ctx, newApplication(cfg))
+	return serve(ctx, cfg)
 }
 
-func newApplication(cfg *config.Config, options ...fx.Option) *fx.App {
-	return fx.New(
-		fx.Supply(cfg),
-		fx.Provide(http.NewServeMux, internal.NewServer),
-		infrastructure.Module,
-		repository.Module,
-		usecases.Module,
-		public.Module,
-		fx.Invoke(func(lifecycle fx.Lifecycle, server *internal.Server) {
-			lifecycle.Append(fx.Hook{OnStart: server.Run, OnStop: server.Shutdown})
-		}),
-		fx.Options(options...),
-	)
-}
-
-func serve(ctx context.Context, application *fx.App) error {
-	if err := application.Err(); err != nil {
-		return err
-	}
-	startCtx, cancel := context.WithTimeout(ctx, application.StartTimeout())
-	err := application.Start(startCtx)
-	cancel()
+// serve owns resource lifetimes: open PostgreSQL, start HTTP, drain HTTP, close PostgreSQL.
+func serve(ctx context.Context, cfg *config.Config) (err error) {
+	startCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	dependencies, err := infrastructure.Module(startCtx, cfg)
 	if err != nil {
 		return err
 	}
+	defer func() { err = errors.Join(err, dependencies.Close()) }()
+
+	server := newServer(cfg, dependencies)
+	if err := server.Run(startCtx); err != nil {
+		return err
+	}
+	cancel()
 
 	select {
 	case <-ctx.Done():
-	case <-application.Done():
+	case err = <-server.Errors():
 	}
-	// A canceled signal context must not interrupt draining active requests.
-	stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), application.StopTimeout())
-	defer cancel()
-	return application.Stop(stopCtx)
+	// Keep request contexts alive while HTTP drains after a shutdown signal.
+	stopCtx, stop := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+	defer stop()
+	return errors.Join(err, server.Shutdown(stopCtx))
+}
+
+func newServer(cfg *config.Config, dependencies *infrastructure.Dependencies) *internal.Server {
+	repositories := repository.Module(dependencies.DB, dependencies.Metrics)
+	handlers := usecases.Module(repositories, dependencies.Logger)
+	mux := http.NewServeMux()
+	public.Module(mux, handlers, dependencies.Metrics, dependencies.Logger)
+	return internal.NewServer(mux, cfg, dependencies.DB, dependencies.Metrics, dependencies.Logger)
 }

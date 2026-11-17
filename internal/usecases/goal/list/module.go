@@ -1,5 +1,8 @@
 package list
 
-import "go.uber.org/fx"
+import "net/http"
 
-var Module = fx.Module("goal.list", fx.Provide(NewUseCase, fx.Annotate(NewHandler, fx.ResultTags(`name:"goal.list"`))))
+// Module constructs the use case and its HTTP handler explicitly.
+func Module(params Params) http.HandlerFunc {
+	return NewHandler(NewUseCase(params))
+}

@@ -1,5 +1,14 @@
 package public
 
-import "go.uber.org/fx"
+import (
+	"log/slog"
+	"net/http"
 
-var Module = fx.Module("delivery", fx.Provide(New))
+	"github.com/MuhammedJavad/atm/internal/usecases"
+	"github.com/MuhammedJavad/atm/pkg/metrics"
+)
+
+// Module registers the business routes on the shared HTTP mux.
+func Module(engine *http.ServeMux, handlers usecases.Handlers, metrics *metrics.Metrics, logger *slog.Logger) {
+	New(Params{Engine: engine, Handlers: handlers, Metrics: metrics, Logger: logger})
+}

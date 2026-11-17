@@ -1,6 +1,6 @@
 ---
 name: api
-description: Implement or change goal/task HTTP endpoints, DTOs, domain behavior, and Fx use-case wiring. Use for API features and fixes in this repository.
+description: Implement or change goal/task HTTP endpoints, DTOs, domain behavior, and explicit use-case wiring. Use for API features and fixes in this repository.
 ---
 
 # API changes
@@ -9,12 +9,12 @@ Work from the repository root. Read `docs/API.md` and the nearest operation unde
 
 ## Follow the vertical slice
 
-- `dto.go` owns operation-specific input/output; `http.go` handles HTTP; `handler.go` orchestrates domain/repository calls; `module.go` provides Fx dependencies. Use `internal/usecases/task/add` as a write example and corresponding get/list operations for reads.
+- `dto.go` owns operation-specific input/output; `http.go` handles HTTP; `handler.go` orchestrates domain/repository calls; `module.go` constructs the handler with explicit dependencies. Use `internal/usecases/task/add` as a write example and corresponding get/list operations for reads.
 - Keep business validation in `internal/domain`, with orchestration and relationship lookups in use cases. Repository contracts live in `internal/domain/<resource>/repository.go`; persistence models stay in adapters.
 - Obtain identity through `httpx.User(req)` and assign it to an input field tagged `json:"-"`. The current auth stub supplies a fixed identity; client headers and bodies must not override it.
-- Keep all use-case business handlers private (`handle`). Accept `context.Context` plus exactly one operation-specific `input` DTO declared in `dto.go`, rather than separate user/filter/field arguments. Input DTOs may embed another object, such as a domain filter. Keep the HTTP adapter private (`handler`) and expose only the constructor needed for Fx wiring.
+- Keep all use-case business handlers private (`handle`). Accept `context.Context` plus exactly one operation-specific `input` DTO declared in `dto.go`, rather than separate user/filter/field arguments. Input DTOs may embed another object, such as a domain filter. Keep the HTTP adapter private (`handler`) and expose only the constructor needed for module wiring.
 - Reuse `internal/pkg/httpx` parsing, envelopes, and error mapping. Shared error types and constructors live in `internal/pkg/err` (package `err`): `Error`, `Invalid`, `NotFound`, `Conflict`, `DomainError`, and `InternalError`. When refactoring, migrate callers and HTTP error matching together while preserving statuses/messages. Domain constructors, methods, and value-object validation return domain errors created with `err.DomainError` from inside the domain layer. Use cases return those errors unchanged, just as they return already-mapped repository errors; do not wrap domain errors in use cases.
-- New operations need their module in `internal/usecases/module.go`, a named `http.HandlerFunc` provider, and a matching Fx parameter and route in `internal/delivery/http/handler.go`. Use its registration helper to retain middleware.
+- New operations need a `Module(Params) http.HandlerFunc` constructor in their existing `module.go`, a field and constructor call in `internal/usecases/module.go`, and a matching route in `internal/delivery/http/handler.go`. Pass dependencies through plain Go structs and constructor arguments. Use its registration helper to retain middleware.
 
 ## Preserve affected contracts
 
@@ -25,7 +25,7 @@ Work from the repository root. Read `docs/API.md` and the nearest operation unde
 - Goal deletion unlinks and preserves child goals/tasks. Inspect its migration and tests before modifying it.
 - Existing success statuses include 200 for create/update/task-delete and 202 for goal-delete. Read `docs/API.md` for error statuses and envelope details.
 
-Update `docs/API.md` and relevant `ATM.http` examples when the public contract changes. Verify affected behavior and Fx wiring using `docs/VERIFICATION.md`. Add calendar, scheduling, or separate completion operations only when requested.
+Update `docs/API.md` and relevant `ATM.http` examples when the public contract changes. Verify affected behavior and constructor wiring using `docs/VERIFICATION.md`. Add calendar, scheduling, or separate completion operations only when requested.
 
 ## Source formatting
 

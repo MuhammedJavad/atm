@@ -4,13 +4,10 @@ import (
 	"context"
 	"log/slog"
 
-	"go.uber.org/fx"
-
 	domainGoal "github.com/MuhammedJavad/atm/internal/domain/goal"
 )
 
 type Params struct {
-	fx.In
 	Goals  domainGoal.Repository
 	Logger *slog.Logger
 }

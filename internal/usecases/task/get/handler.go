@@ -3,13 +3,10 @@ package get
 import (
 	"context"
 
-	"go.uber.org/fx"
-
 	"github.com/MuhammedJavad/atm/internal/domain/task"
 )
 
 type Params struct {
-	fx.In
 	Tasks task.Repository
 }
 type useCase struct{ Tasks task.Repository }

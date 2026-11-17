@@ -3,13 +3,10 @@ package list
 import (
 	"context"
 
-	"go.uber.org/fx"
-
 	"github.com/MuhammedJavad/atm/internal/domain/goal"
 )
 
 type Params struct {
-	fx.In
 	Goals goal.Repository
 }
 

@@ -13,7 +13,6 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/MuhammedJavad/atm/config"
-	public "github.com/MuhammedJavad/atm/internal/delivery/http"
 	"github.com/MuhammedJavad/atm/internal/delivery/http/middleware"
 	"github.com/MuhammedJavad/atm/internal/pkg/httpx"
 	"github.com/MuhammedJavad/atm/pkg/metrics"
@@ -25,10 +24,11 @@ type Server struct {
 	logger   *slog.Logger
 	http     *http.Server
 	listener net.Listener
+	errors   chan error
 }
 
-func NewServer(engine *http.ServeMux, c *config.Config, db *gorm.DB, m *metrics.Metrics, logger *slog.Logger, _ *public.Handler) *Server {
-	s := &Server{engine: engine, config: c, logger: logger}
+func NewServer(engine *http.ServeMux, c *config.Config, db *gorm.DB, m *metrics.Metrics, logger *slog.Logger) *Server {
+	s := &Server{engine: engine, config: c, logger: logger, errors: make(chan error, 1)}
 	live := func(w http.ResponseWriter, r *http.Request) {
 		httpx.Write(w, 200, httpx.HappyResponse(map[string]string{"status": "Healthy"}))
 	}
@@ -70,8 +70,9 @@ func (s *Server) Run(ctx context.Context) error {
 
 	s.http = &http.Server{Handler: middleware.LocalWeb(s.engine), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 	go func() {
-		if err := s.http.Serve(listener); err != nil && err != http.ErrServerClosed {
+		if err := s.http.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			s.logger.Error("HTTP server stopped unexpectedly", "error", err)
+			s.errors <- err
 		}
 	}()
 
@@ -90,3 +91,6 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	}
 	return nil
 }
+
+// Errors reports unexpected HTTP serve failures to the application owner.
+func (s *Server) Errors() <-chan error { return s.errors }

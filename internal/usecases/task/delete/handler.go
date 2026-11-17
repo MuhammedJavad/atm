@@ -5,12 +5,9 @@ import (
 	"log/slog"
 
 	"github.com/MuhammedJavad/atm/internal/domain/task"
-
-	"go.uber.org/fx"
 )
 
 type Params struct {
-	fx.In
 	Tasks  task.Repository
 	Logger *slog.Logger
 }

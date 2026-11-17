@@ -1,6 +1,6 @@
 # ATM
 
-A Go HTTP API for goal and task CRUD. The server uses `net/http`, GORM, and Fx for application wiring.
+A Go HTTP API for goal and task CRUD. The server uses `net/http`, GORM, and explicit constructors for application wiring.
 
 Run with Supabase PostgreSQL:
 
@@ -34,3 +34,11 @@ go build ./...
 Test source files are removed after successful verification and builds under the project convention; `go test` has no behavioral coverage when those files are absent. When test sources are present, set `ATM_TEST_POSTGRES` to a disposable PostgreSQL database URL to run HTTP CRUD, lifecycle, and outbox integration tests. Each test creates and removes its own schema. Without this variable, database integration tests are skipped; unit and wiring tests still run.
 
 See [API examples](ATM.http) and [API details](docs/API.md).
+
+Dependency wiring starts in `cmd/main.go`: infrastructure is created first,
+then repositories, use cases, and HTTP routes. Each existing `module.go` is an
+ordinary Go function that returns its objects or registers its routes.
+For example, `goallist.Module(goallist.Params{Goals: repositories.Goals})`
+constructs a goal-list handler with its repository, using the same constructor
+injection idea as passing dependencies with `new` in .NET. All dependencies are
+visible at the call site and checked by the Go compiler.

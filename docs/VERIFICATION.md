@@ -8,7 +8,7 @@ Run `go test ./...`, `go test -race ./...`, and `go build ./...`.
 
 Set `ATM_TEST_POSTGRES` to a disposable PostgreSQL database URL for integration tests. Tests create isolated schemas, exercise HTTP CRUD and transactional outbox behavior, and remove their schemas afterward. The database user must be able to create schemas. Without this variable, integration tests are skipped.
 
-When present, `TestApplicationDependencyGraph` validates Fx wiring without a live database. Configuration tests verify environment overrides, integer defaults, and startup validation. Lifecycle tests cover startup cancellation, rollback, bounded shutdown, request draining, and forced connection closure after the deadline. In environments that prohibit TCP binding, in-memory HTTP connections can verify draining and connection closure. CI supplies PostgreSQL for integration tests.
+When present, `TestExplicitApplicationWiring` validates constructor wiring without a live database. Configuration tests verify environment overrides, integer defaults, and startup validation. Lifecycle tests cover startup cancellation, rollback, bounded shutdown, request draining, and forced connection closure after the deadline. In environments that prohibit TCP binding, in-memory HTTP connections can verify draining and connection closure. CI supplies PostgreSQL for integration tests.
 
 ## Formatting and lint
 
