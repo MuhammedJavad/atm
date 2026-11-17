@@ -1,0 +1,34 @@
+name: build
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: atm
+          POSTGRES_PASSWORD: atm
+          POSTGRES_DB: atm_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U atm -d atm_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ATM_TEST_POSTGRES: postgres://atm:atm@localhost:5432/atm_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: go mod download
+      - run: go test -race ./...
+      - run: CGO_ENABLED=0 go build ./...
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.15.0

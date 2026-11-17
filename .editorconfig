@@ -1,0 +1,38 @@
+# EditorConfig helps developers define and maintain consistent
+# coding styles between different editors and IDEs.
+# https://editorconfig.org
+
+root = true
+
+# Global defaults for all files
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# Go source files MUST use tabs
+[*.go]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+# Go modules and work files (leave formatting to the Go toolchain)
+[go.{mod,sum,work}]
+indent_style = unset
+indent_size = unset
+
+# Configuration and Web files that prefer 2-space indentation
+[{*.json,*.yaml,*.yml,*.html,*.js,*.ts}]
+indent_style = space
+indent_size = 2
+
+# Makefiles require tabs
+[Makefile]
+indent_style = tab
+
+# Markdown files can use trailing spaces for line breaks
+[*.md]
+trim_trailing_whitespace = false

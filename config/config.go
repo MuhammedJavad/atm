@@ -1,0 +1,72 @@
+package config
+
+import (
+	"fmt"
+	"net/url"
+	"os"
+	"strconv"
+)
+
+type (
+	Config struct {
+		Database Database
+		App      App
+		Serve    Serve
+	}
+	Database struct {
+		URL     string
+		MaxOpen int
+		MaxIdle int
+	}
+	App   struct{ Environment string }
+	Serve struct {
+		Host string
+		Port int
+	}
+)
+
+func (w Serve) Address() string { return fmt.Sprintf("%s:%d", w.Host, w.Port) }
+
+// Load reads environment variables with defaults, following insight-hub's config pattern.
+func Load() *Config {
+	return &Config{
+		Database: Database{
+			URL:     getString("DATABASE_URL", ""),
+			MaxOpen: getInt("DB_MAX_OPEN_CONNS", 20),
+			MaxIdle: getInt("DB_MAX_IDLE_CONNS", 5),
+		},
+		App: App{Environment: getString("APP_ENVIRONMENT", "production")},
+		Serve: Serve{
+			Host: getString("APP_SERVER_HTTP_HOST", "127.0.0.1"),
+			Port: getInt("APP_SERVER_HTTP_PORT", 5100),
+		},
+	}
+}
+
+func getString(key, fallback string) string {
+	if value, ok := os.LookupEnv(key); ok {
+		return value
+	}
+	return fallback
+}
+
+func getInt(key string, fallback int) int {
+	if value, err := strconv.Atoi(getString(key, "")); err == nil {
+		return value
+	}
+	return fallback
+}
+
+func (c *Config) Validate() error {
+	if c.Serve.Port < 1 || c.Serve.Port > 65535 {
+		return fmt.Errorf("invalid HTTP port")
+	}
+	endpoint, err := url.Parse(c.Database.URL)
+	if err != nil || (endpoint.Scheme != "postgres" && endpoint.Scheme != "postgresql") || endpoint.Hostname() == "" || endpoint.User == nil || endpoint.Path == "" || endpoint.Path == "/" {
+		return fmt.Errorf("DATABASE_URL must be a PostgreSQL connection URL")
+	}
+	if c.Database.MaxOpen < 1 || c.Database.MaxIdle < 0 || c.Database.MaxIdle > c.Database.MaxOpen {
+		return fmt.Errorf("invalid PostgreSQL pool configuration")
+	}
+	return nil
+}

@@ -1,0 +1,6 @@
+.git
+bin
+tmp
+.env
+atm.env
+coverage.out

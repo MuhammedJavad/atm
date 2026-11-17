@@ -1,0 +1,43 @@
+@api = http://localhost:5100/api/v1
+
+### Create goal
+POST {{api}}/goals
+Content-Type: application/json
+
+{"title":"Learn Go","type":"year","in":"2026-01-01"}
+
+### List goals
+GET {{api}}/goals?year=2026
+
+### Read goal
+GET {{api}}/goals/1
+
+### Update goal
+PUT {{api}}/goals/1
+Content-Type: application/json
+
+{"title":"Practice Go","type":"year","in":"2026-01-01"}
+
+### Create task
+POST {{api}}/tasks
+Content-Type: application/json
+
+{"title":"Build CRUD","goalId":1,"on":"2026-10-30"}
+
+### List tasks
+GET {{api}}/tasks
+
+### Read task
+GET {{api}}/tasks/1
+
+### Update task
+PUT {{api}}/tasks/1
+Content-Type: application/json
+
+{"title":"Build CRUD","goalId":1,"on":"2026-10-30","completed":true}
+
+### Delete task
+DELETE {{api}}/tasks/1
+
+### Delete goal
+DELETE {{api}}/goals/1

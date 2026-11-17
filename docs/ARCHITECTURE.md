@@ -1,0 +1,11 @@
+# Architecture
+
+The root `main.go` calls `cmd.Run` in `cmd/main.go`, which owns startup, signal handling, and Fx wiring; the optional command is `serve`. Configuration uses `config.Load()` with environment helpers and defaults, matching the insight-hub pattern. Startup validates required settings. SIGINT/SIGTERM cancel startup or initiate shutdown; shutdown uses a fresh bounded context to drain HTTP requests before closing PostgreSQL. If draining reaches its deadline, HTTP connections are closed. Fx manages PostgreSQL and native HTTP server lifecycles. Structured logging uses `log/slog`.
+
+`internal/delivery/http` registers ten CRUD routes through `http.ServeMux`. Auth provides a fixed local identity. Observability assigns UUID request IDs, logs response timing and status, and records metrics. Security middleware limits request bodies and adds response headers.
+
+`internal/usecases` contains goal and task operations, their own DTOs, and HTTP handlers. Domain models enforce field and relationship rules. Every private business handler accepts context plus one operation-specific input DTO from `dto.go`; list inputs embed their domain filter. Repository errors are mapped to shared application errors from `internal/pkg/err` at the persistence boundary and returned unchanged by use cases. Domain validation returns domain errors directly; use cases propagate them unchanged. HTTP response and JSON-body helpers live in `internal/pkg/httpx`; operation-specific ID and filter parsing stays in use-case HTTP adapters.
+
+`internal/pkg/postgresql` provides shared persistence and context-carried transactions. Goal and task PostgreSQL adapters implement their domain repository contracts. Multiple related writes use UnitOfWork; single writes call the repository directly. The outbox follows the same transaction context and lives in `internal/pkg/postgresql/outbox`, with its contract in `pkg/outbox`.
+
+Supabase is accessed through its PostgreSQL connection URL. The application expects the database schema to be provisioned externally. The PostgreSQL integration helper supports isolated schemas when `ATM_TEST_POSTGRES` is configured; CI supplies PostgreSQL. Test source files are removed after successful verification and builds under the project cleanup convention.

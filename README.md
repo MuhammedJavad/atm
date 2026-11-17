@@ -1,0 +1,36 @@
+# ATM
+
+A Go HTTP API for goal and task CRUD. The server uses `net/http`, GORM, and Fx for application wiring.
+
+Run with Supabase PostgreSQL:
+
+```sh
+export DATABASE_URL='postgresql://postgres:password@host:5432/postgres?sslmode=require'
+# See .env.example for optional environment variables.
+go run . serve
+```
+
+The default address is `127.0.0.1:5100`. Set `DATABASE_URL` to your Supabase PostgreSQL connection URL. Configuration comes from environment variables through `config.Load()`, with defaults for optional values. Invalid integer syntax falls back to the default, following the insight-hub pattern; invalid port ranges and database settings are rejected at startup. The application expects the database schema to be provisioned externally. The root `main.go` calls `cmd.Run`; `cmd/main.go` owns application wiring and graceful lifecycle management. Run with no arguments or `serve`; logs use `log/slog`.
+
+The v1 auth stub accepts every request and assigns user `00000000-0000-4000-8000-000000000001`. Headers and request bodies cannot change that identity. There is no external authentication provider.
+
+Business routes under `/api/v1`:
+
+- `POST /goals`, `GET /goals`, `GET /goals/{id}`, `PUT /goals/{id}`, `DELETE /goals/{id}`
+- `POST /tasks`, `GET /tasks`, `GET /tasks/{id}`, `PUT /tasks/{id}`, `DELETE /tasks/{id}`
+
+Task completion is an editable `completed` field. There are no calendar, history, scheduling, or separate completion operations. Health and readiness checks remain at `/health/live` and `/health/ready` (aliases `/health` and `/ready`), with service/database metrics at `/metrics`.
+
+Operations live in `internal/usecases/<resource>/<operation>`. Each use case owns its output DTO. Route registration uses named `http.HandlerFunc` values. Repository contracts declare their CRUD methods explicitly; PostgreSQL implementations share persistence through `internal/pkg/postgresql`. HTTP response helpers live in `internal/pkg/httpx`.
+
+Goals retain year/month planning periods and optional parent links. Tasks retain optional goal links, dates, and optional times. Dates use `YYYY-MM-DD`, times use `HH:mm` or `HH:mm:ss`, and audit timestamps use UTC. Task week starts are calculated from the task date if omitted. Deleting a goal transactionally unlinks child goals and tasks, preserving them.
+
+```sh
+go test ./...
+go test -race ./...
+go build ./...
+```
+
+Test source files are removed after successful verification and builds under the project convention; `go test` has no behavioral coverage when those files are absent. When test sources are present, set `ATM_TEST_POSTGRES` to a disposable PostgreSQL database URL to run HTTP CRUD, lifecycle, and outbox integration tests. Each test creates and removes its own schema. Without this variable, database integration tests are skipped; unit and wiring tests still run.
+
+See [API examples](ATM.http) and [API details](docs/API.md).
