@@ -55,4 +55,3 @@ func positiveID(value string) (uint64, error) {
 	}
 	return id, nil
 }
-func NewHandler(c *useCase) http.HandlerFunc { return c.handler }

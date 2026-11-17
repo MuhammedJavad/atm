@@ -2,7 +2,11 @@ package delete
 
 import "net/http"
 
-// Module constructs the use case and its HTTP handler explicitly.
+// Module constructs the use case and exposes its HTTP handler.
 func Module(params Params) http.HandlerFunc {
-	return NewHandler(NewUseCase(params))
+	useCase := &useCase{
+		Tasks:  params.Tasks,
+		Logger: params.Logger,
+	}
+	return useCase.handler
 }

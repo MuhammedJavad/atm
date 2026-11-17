@@ -17,7 +17,15 @@ type output struct {
 }
 
 func viewGoal(g goal.Goal) output {
-	return output{g.ID(), g.Title, g.Type, g.In.Format(time.DateOnly), g.ParentID, g.CreatedAt, g.UpdatedAt}
+	return output{
+		g.ID(),
+		g.Title,
+		g.Type,
+		g.In.Format(time.DateOnly),
+		g.ParentID,
+		g.CreatedAt,
+		g.UpdatedAt,
+	}
 }
 
 type input struct {

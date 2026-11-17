@@ -98,7 +98,9 @@ func (g *Goal) setParent(parent *Goal) error {
 		return nil
 	}
 
-	if parent.User() != g.User() || (g.Aggregate != nil && parent.ID() == g.ID()) || parent.Type != Year || parent.In.Year() != g.In.Year() {
+	if parent.User() != g.User() || (g.Aggregate != nil && parent.ID() == g.ID()) ||
+		parent.Type != Year ||
+		parent.In.Year() != g.In.Year() {
 		e := ErrInvalidParent
 		return e
 	}

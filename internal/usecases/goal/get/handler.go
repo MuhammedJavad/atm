@@ -12,8 +12,6 @@ type Params struct {
 }
 type useCase struct{ Goals goal.Repository }
 
-func NewUseCase(p Params) *useCase { return &useCase{Goals: p.Goals} }
-
 func (s *useCase) handle(ctx context.Context, r input) (output, error) {
 	value, err := s.Goals.Get(ctx, r.UserID, r.ID)
 	if err != nil {

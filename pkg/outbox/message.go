@@ -35,7 +35,13 @@ func NewMessage(src, key string, id uint64) Message {
 	}
 }
 
-func Restore(id, value uint64, createdAt time.Time, source, key string, processedDate *time.Time, err *string) Message {
+func Restore(
+	id, value uint64,
+	createdAt time.Time,
+	source, key string,
+	processedDate *time.Time,
+	err *string,
+) Message {
 	return Message{
 		id:          id,
 		processedAt: processedDate,

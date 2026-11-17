@@ -62,7 +62,11 @@ func (c *Config) Validate() error {
 		return fmt.Errorf("invalid HTTP port")
 	}
 	endpoint, err := url.Parse(c.Database.URL)
-	if err != nil || (endpoint.Scheme != "postgres" && endpoint.Scheme != "postgresql") || endpoint.Hostname() == "" || endpoint.User == nil || endpoint.Path == "" || endpoint.Path == "/" {
+	if err != nil || (endpoint.Scheme != "postgres" && endpoint.Scheme != "postgresql") ||
+		endpoint.Hostname() == "" ||
+		endpoint.User == nil ||
+		endpoint.Path == "" ||
+		endpoint.Path == "/" {
 		return fmt.Errorf("DATABASE_URL must be a PostgreSQL connection URL")
 	}
 	if c.Database.MaxOpen < 1 || c.Database.MaxIdle < 0 || c.Database.MaxIdle > c.Database.MaxOpen {

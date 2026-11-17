@@ -9,6 +9,11 @@ import (
 )
 
 // Module registers the business routes on the shared HTTP mux.
-func Module(engine *http.ServeMux, handlers usecases.Handlers, metrics *metrics.Metrics, logger *slog.Logger) {
+func Module(
+	engine *http.ServeMux,
+	handlers usecases.Handlers,
+	metrics *metrics.Metrics,
+	logger *slog.Logger,
+) {
 	New(Params{Engine: engine, Handlers: handlers, Metrics: metrics, Logger: logger})
 }

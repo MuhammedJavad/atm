@@ -27,7 +27,11 @@ formatters:
   enable:
     - gofmt
     - goimports
+    - golines
   settings:
+    golines:
+      max-len: 100
+      tab-len: 4
     goimports:
       local-prefixes:
         - github.com/MuhammedJavad/atm

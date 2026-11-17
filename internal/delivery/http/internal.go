@@ -1,4 +1,4 @@
-package internal
+package public
 
 import (
 	"context"
@@ -27,8 +27,19 @@ type Server struct {
 	errors   chan error
 }
 
-func NewServer(engine *http.ServeMux, c *config.Config, db *gorm.DB, m *metrics.Metrics, logger *slog.Logger) *Server {
-	s := &Server{engine: engine, config: c, logger: logger, errors: make(chan error, 1)}
+func NewServer(
+	engine *http.ServeMux,
+	c *config.Config,
+	db *gorm.DB,
+	m *metrics.Metrics,
+	logger *slog.Logger,
+) *Server {
+	s := &Server{
+		engine: engine,
+		config: c,
+		logger: logger,
+		errors: make(chan error, 1),
+	}
 	live := func(w http.ResponseWriter, r *http.Request) {
 		httpx.Write(w, 200, httpx.HappyResponse(map[string]string{"status": "Healthy"}))
 	}
@@ -68,7 +79,13 @@ func (s *Server) Run(ctx context.Context) error {
 
 	s.listener = listener
 
-	s.http = &http.Server{Handler: middleware.LocalWeb(s.engine), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
+	s.http = &http.Server{
+		Handler:           middleware.LocalWeb(s.engine),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 	go func() {
 		if err := s.http.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			s.logger.Error("HTTP server stopped unexpectedly", "error", err)

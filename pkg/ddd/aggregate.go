@@ -56,7 +56,11 @@ func (a *aggregate) AddEvent(name string, payload interface{}) {
 	)
 }
 
-func Publish[T Aggregate](ctx context.Context, publisher EventPublisher[Event], aggregates ...T) error {
+func Publish[T Aggregate](
+	ctx context.Context,
+	publisher EventPublisher[Event],
+	aggregates ...T,
+) error {
 	for _, agg := range aggregates {
 		for _, event := range agg.Events() {
 			if err := publisher.Publish(ctx, event); err != nil {

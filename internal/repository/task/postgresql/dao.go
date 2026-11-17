@@ -25,8 +25,33 @@ type taskModel struct {
 
 func (taskModel) TableName() string { return "tasks" }
 func fromDomain(t task.Task) taskModel {
-	return taskModel{ID: t.ID(), CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, Title: t.Title, Notes: t.Notes, GoalID: t.GoalID, UserID: t.User(), Completed: t.Completed, WeekStart: t.WeekStart, On: t.On, Start: t.Start, End: t.End}
+	return taskModel{
+		ID:        t.ID(),
+		CreatedAt: t.CreatedAt,
+		UpdatedAt: t.UpdatedAt,
+		Title:     t.Title,
+		Notes:     t.Notes,
+		GoalID:    t.GoalID,
+		UserID:    t.User(),
+		Completed: t.Completed,
+		WeekStart: t.WeekStart,
+		On:        t.On,
+		Start:     t.Start,
+		End:       t.End,
+	}
 }
 func (m taskModel) toDomain() task.Task {
-	return task.Task{Aggregate: ddd.NewAggregate(m.ID, m.UserID, "task"), CreatedAt: m.CreatedAt.UTC(), UpdatedAt: m.UpdatedAt, Title: m.Title, Notes: m.Notes, GoalID: m.GoalID, Completed: m.Completed, WeekStart: m.WeekStart, On: m.On, Start: m.Start, End: m.End}
+	return task.Task{
+		Aggregate: ddd.NewAggregate(m.ID, m.UserID, "task"),
+		CreatedAt: m.CreatedAt.UTC(),
+		UpdatedAt: m.UpdatedAt,
+		Title:     m.Title,
+		Notes:     m.Notes,
+		GoalID:    m.GoalID,
+		Completed: m.Completed,
+		WeekStart: m.WeekStart,
+		On:        m.On,
+		Start:     m.Start,
+		End:       m.End,
+	}
 }

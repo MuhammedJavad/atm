@@ -16,10 +16,6 @@ type useCase struct {
 	Logger *slog.Logger
 }
 
-func NewUseCase(p Params) *useCase {
-	return &useCase{Tasks: p.Tasks, Logger: p.Logger}
-}
-
 func (s *useCase) handle(ctx context.Context, r input) (err error) {
 	logger := s.Logger.With("handler", "task.delete", "user_id", r.UserID)
 

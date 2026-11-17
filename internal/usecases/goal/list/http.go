@@ -61,6 +61,7 @@ func (s *useCase) handler(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.Write(w, http.StatusOK, httpx.HappyResponse(response))
 }
+
 func positiveID(value string) (uint64, error) {
 	id, err := strconv.ParseUint(value, 10, 64)
 	if err != nil || id == 0 {
@@ -68,4 +69,3 @@ func positiveID(value string) (uint64, error) {
 	}
 	return id, nil
 }
-func NewHandler(c *useCase) http.HandlerFunc { return c.handler }

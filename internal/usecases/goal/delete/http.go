@@ -29,5 +29,3 @@ func (s *useCase) handler(w http.ResponseWriter, req *http.Request) {
 	}
 	httpx.Write(w, http.StatusAccepted, httpx.HappyResponse(nil))
 }
-
-func NewHandler(c *useCase) http.HandlerFunc { return c.handler }

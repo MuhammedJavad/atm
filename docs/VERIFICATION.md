@@ -14,7 +14,7 @@ When present, `TestExplicitApplicationWiring` validates constructor wiring witho
 
 Use golangci-lint at the version pinned in `.github/workflows/build.yml`.
 `.golangci.yaml` defines the project baseline: standard linters, targeted error
-and resource checks, and gofmt/goimports formatting. The Go language version
+and resource checks, and gofmt/goimports/golines formatting. Golines targets 100 columns; long struct literals should put each field on its own line, including nested literals. The Go language version
 is inferred from `go.mod`.
 
 ```sh
@@ -28,3 +28,5 @@ Follow `.editorconfig` for file encoding, line endings, indentation, and final
 newlines. Use specific, explained `//nolint:<linter>` directives only when a
 finding is inapplicable. Do not suppress findings by weakening the baseline.
 The CI lint action uses the same configuration and checks formatting too.
+
+Workspace Go editor settings in `.vscode/settings.json` invoke `golangci-lint fmt --stdin` on save, using the same configuration as `make fmt`. Editor diagnostics run fast linters; `make lint` and CI run the full configured set. Golines wraps by width; check nested struct literals manually for one-field-per-line layout. In each operation package, `Module` is the only exported function; it creates the use case directly and returns its private handler method, without constructor wrappers.

@@ -16,7 +16,12 @@ type operationKey struct{}
 
 func RequestID(ctx context.Context) string { s, _ := ctx.Value(requestIDKey{}).(string); return s }
 func Operation(ctx context.Context) string { s, _ := ctx.Value(operationKey{}).(string); return s }
-func Observability(endpoint string, metric *metrics.Metrics, logger *slog.Logger) func(http.Handler) http.Handler {
+
+func Observability(
+	endpoint string,
+	metric *metrics.Metrics,
+	logger *slog.Logger,
+) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			rid := uuid.NewString()
@@ -28,7 +33,17 @@ func Observability(endpoint string, metric *metrics.Metrics, logger *slog.Logger
 			defer func() {
 				metric.HTTP(r.Method, endpoint, recorder.status)
 				metric.HTTPDuration(endpoint, recorder.status, time.Since(start))
-				logger.Info("Request completed", "endpoint", endpoint, "request_id", rid, "status", recorder.status, "duration", time.Since(start))
+				logger.Info(
+					"Request completed",
+					"endpoint",
+					endpoint,
+					"request_id",
+					rid,
+					"status",
+					recorder.status,
+					"duration",
+					time.Since(start),
+				)
 			}()
 			next.ServeHTTP(recorder, r.WithContext(ctx))
 		})

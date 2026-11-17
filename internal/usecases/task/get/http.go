@@ -22,7 +22,6 @@ func (s *useCase) handler(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.Write(w, http.StatusOK, httpx.HappyResponse(response))
 }
-func NewHandler(c *useCase) http.HandlerFunc { return c.handler }
 
 func positiveID(value string) (uint64, error) {
 	id, err := strconv.ParseUint(value, 10, 64)

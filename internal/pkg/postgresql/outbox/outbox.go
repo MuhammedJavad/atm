@@ -29,7 +29,11 @@ func (a *accessor) Save(ctx context.Context, msg outbox.Message) error {
 	return postgresql.RepositoryError(postgresql.DB(ctx, a.db).Create(&r).Error, "outbox message")
 }
 
-func (a *accessor) Receive(ctx context.Context, source, key string, limit uint16) ([]outbox.Message, error) {
+func (a *accessor) Receive(
+	ctx context.Context,
+	source, key string,
+	limit uint16,
+) ([]outbox.Message, error) {
 	if limit == 0 {
 		return nil, apperr.DomainError(errors.New("outbox: limit must be positive"))
 	}
@@ -47,7 +51,15 @@ func (a *accessor) Receive(ctx context.Context, source, key string, limit uint16
 
 	messages := make([]outbox.Message, 0, len(records))
 	for _, row := range records {
-		m := outbox.Restore(row.ID, row.Value, row.CreatedAt, row.Source, row.Key, row.ProcessedAt, row.Err)
+		m := outbox.Restore(
+			row.ID,
+			row.Value,
+			row.CreatedAt,
+			row.Source,
+			row.Key,
+			row.ProcessedAt,
+			row.Err,
+		)
 		messages = append(messages, m)
 	}
 	return messages, nil

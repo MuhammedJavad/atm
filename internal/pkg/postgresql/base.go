@@ -14,7 +14,17 @@ import (
 )
 
 func New(ctx context.Context, config *config.Config) (*gorm.DB, error) {
-	db, err := gorm.Open(postgres.New(postgres.Config{DSN: config.Database.URL, PreferSimpleProtocol: true}), &gorm.Config{TranslateError: true, DisableAutomaticPing: true, Logger: logger.Default.LogMode(logger.Silent)})
+	db, err := gorm.Open(
+		postgres.New(postgres.Config{
+			DSN:                  config.Database.URL,
+			PreferSimpleProtocol: true,
+		}),
+		&gorm.Config{
+			TranslateError:       true,
+			DisableAutomaticPing: true,
+			Logger:               logger.Default.LogMode(logger.Silent),
+		},
+	)
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}

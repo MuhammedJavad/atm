@@ -18,3 +18,5 @@ Dependency composition follows the existing module files:
 on the shared mux. Module functions use ordinary calls and return values.
 Adding a dependency requires updating a constructor call, so missing arguments
 are checked at compile time.
+
+Operation modules construct their use case directly and return its HTTP handler method; they have no separate constructor wrappers. `cmd/main.go` separates dependency creation (`createDependencies`) from HTTP setup/start (`startServer`). HTTP server logic lives in `internal/delivery/http/internal.go`, with business route registration in `handler.go`.

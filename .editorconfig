@@ -18,6 +18,8 @@ indent_size = 4
 indent_style = tab
 indent_size = 4
 tab_width = 4
+# Long Go literals/calls are split by golines through make fmt.
+max_line_length = 100
 
 # Go modules and work files (leave formatting to the Go toolchain)
 [go.{mod,sum,work}]

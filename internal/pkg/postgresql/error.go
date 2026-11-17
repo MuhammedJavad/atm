@@ -24,7 +24,8 @@ func RepositoryError(err error, entity string) error {
 	if errors.Is(err, gorm.ErrDuplicatedKey) {
 		return apperr.DomainError(errors.New(entity + " already exists"))
 	}
-	if errors.Is(err, gorm.ErrForeignKeyViolated) || errors.Is(err, gorm.ErrCheckConstraintViolated) {
+	if errors.Is(err, gorm.ErrForeignKeyViolated) ||
+		errors.Is(err, gorm.ErrCheckConstraintViolated) {
 		return apperr.DomainError(errors.New(entity + " violates a database constraint"))
 	}
 	var postgresError *pgconn.PgError

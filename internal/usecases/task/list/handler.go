@@ -11,7 +11,6 @@ type Params struct {
 }
 type useCase struct{ Tasks task.Repository }
 
-func NewUseCase(p Params) *useCase { return &useCase{Tasks: p.Tasks} }
 func (s *useCase) handle(ctx context.Context, r input) ([]output, error) {
 	values, err := s.Tasks.List(ctx, r.UserID, r.Filter)
 	if err != nil {

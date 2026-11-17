@@ -16,7 +16,7 @@ The test paths below are discovery hints for the current tree; tests may be abse
 - Dependency registration: locate `TestExplicitApplicationWiring`, which needs no live database.
 - Module composition and identity: `internal/usecases/module_test.go` and `internal/delivery/http/read_test.go`.
 - Goal deletion semantics: operation HTTP tests and disposable PostgreSQL integration coverage when present.
-- Startup/shutdown and wiring: `cmd/main_test.go`; HTTP request draining and shutdown deadlines: `internal/server_test.go`. The root `main.go` calls `cmd.Run` in `cmd/main.go`, which owns startup, signal handling, and constructor wiring. Configuration uses environment-only `config.Load()`; there is no separate app package.
+- Startup/shutdown and wiring: `cmd/main_test.go`; HTTP request draining and shutdown deadlines: `internal/delivery/http/internal_test.go`. The root `main.go` calls `cmd.Run` in `cmd/main.go`, which owns signal handling and lifecycle orchestration through separate `createDependencies` and `startServer` helpers. The HTTP `Server` lives in `internal/delivery/http/internal.go`. Configuration uses environment-only `config.Load()`; there is no separate app package.
 - Outbox/transactions: `internal/pkg/postgresql/outbox/outbox_test.go`.
 - Configuration environment overrides/defaults and startup validation: `config/config_test.go`. Configuration follows the insight-hub `Load()`/environment-helper pattern; malformed integers fall back to defaults, while invalid port ranges and database settings fail validation.
 
@@ -48,7 +48,7 @@ After verification and a successful `go build ./...`, remove project test files 
 
 ## Go lint standard
 
-Use `.golangci.yaml` as the shared lint configuration, with the golangci-lint version pinned in `.github/workflows/build.yml`. Run `make lint-config` to validate configuration, `make fmt` to apply gofmt/goimports, `make fmt-check` to inspect formatting differences, and `make lint` to check all packages. Native gofmt and `.editorconfig` remain the formatting baseline; goimports groups this module's imports separately.
+Use `.golangci.yaml` as the shared lint configuration, with the golangci-lint version pinned in `.github/workflows/build.yml`. Run `make lint-config` to validate configuration, `make fmt` to apply gofmt/goimports/golines, `make fmt-check` to inspect formatting differences, and `make lint` to check all packages. Native gofmt and `.editorconfig` remain the formatting baseline; goimports groups this module's imports separately. Golines wraps long code at a 100-column target (tabs count as four columns). Write long struct literals over multiple lines, one field per line, with a trailing comma; keep nested literals multiline too. Do not use several field initializers on one line in an expanded literal. Run `make fmt` and `make fmt-check` to apply and verify the configured formatting. `.vscode/settings.json` uses the same formatter on save; EditorConfig supplies the 100-column guide. Golines wraps by width, so check the one-field-per-line rule manually for expanded and nested struct literals even when an inner literal fits under the width target.
 
 The baseline uses golangci-lint's standard linters plus bodyclose, errorlint, nilerr, nolintlint, rowserrcheck, and sqlclosecheck. Keep errors compatible with wrapping, close HTTP response bodies and SQL resources, and check SQL iteration errors. Run lint before successful-build test cleanup so test files are checked too.
 

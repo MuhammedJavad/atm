@@ -2,7 +2,10 @@ package list
 
 import "net/http"
 
-// Module constructs the use case and its HTTP handler explicitly.
+// Module constructs the use case and exposes its HTTP handler.
 func Module(params Params) http.HandlerFunc {
-	return NewHandler(NewUseCase(params))
+	useCase := &useCase{
+		Goals: params.Goals,
+	}
+	return useCase.handler
 }

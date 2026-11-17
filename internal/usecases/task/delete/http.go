@@ -27,7 +27,9 @@ func (s *useCase) handler(w http.ResponseWriter, req *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	httpx.Write(w, http.StatusOK, httpx.HappyResponse(map[string]any{"entityId": key, "message": "Task deleted."}))
+	httpx.Write(
+		w,
+		http.StatusOK,
+		httpx.HappyResponse(map[string]any{"entityId": key, "message": "Task deleted."}),
+	)
 }
-
-func NewHandler(c *useCase) http.HandlerFunc { return c.handler }

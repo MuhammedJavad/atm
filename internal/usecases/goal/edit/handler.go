@@ -16,10 +16,6 @@ type useCase struct {
 	Logger *slog.Logger
 }
 
-func NewUseCase(p Params) *useCase {
-	return &useCase{Goals: p.Goals, Logger: p.Logger}
-}
-
 func (s *useCase) handle(ctx context.Context, r input) (output, error) {
 	logger := s.Logger.With("handler", "goal.edit", "user_id", r.UserID)
 	var out output

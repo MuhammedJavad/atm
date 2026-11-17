@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/MuhammedJavad/atm/config"
-	"github.com/MuhammedJavad/atm/internal"
 	public "github.com/MuhammedJavad/atm/internal/delivery/http"
 	infrastructure "github.com/MuhammedJavad/atm/internal/pkg"
 	"github.com/MuhammedJavad/atm/internal/repository"
@@ -45,14 +44,14 @@ func run(ctx context.Context, args []string) error {
 func serve(ctx context.Context, cfg *config.Config) (err error) {
 	startCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	dependencies, err := infrastructure.Module(startCtx, cfg)
+	dependencies, handlers, err := createDependencies(startCtx, cfg)
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, dependencies.Close()) }()
 
-	server := newServer(cfg, dependencies)
-	if err := server.Run(startCtx); err != nil {
+	server, err := startServer(startCtx, cfg, dependencies, handlers)
+	if err != nil {
 		return err
 	}
 	cancel()
@@ -67,10 +66,32 @@ func serve(ctx context.Context, cfg *config.Config) (err error) {
 	return errors.Join(err, server.Shutdown(stopCtx))
 }
 
-func newServer(cfg *config.Config, dependencies *infrastructure.Dependencies) *internal.Server {
+// createDependencies constructs infrastructure, repositories, and operation handlers.
+func createDependencies(
+	ctx context.Context,
+	cfg *config.Config,
+) (*infrastructure.Dependencies, usecases.Handlers, error) {
+	dependencies, err := infrastructure.Module(ctx, cfg)
+	if err != nil {
+		return nil, usecases.Handlers{}, err
+	}
 	repositories := repository.Module(dependencies.DB, dependencies.Metrics)
 	handlers := usecases.Module(repositories, dependencies.Logger)
+	return dependencies, handlers, nil
+}
+
+// startServer registers delivery routes and starts the HTTP listener.
+func startServer(
+	ctx context.Context,
+	cfg *config.Config,
+	dependencies *infrastructure.Dependencies,
+	handlers usecases.Handlers,
+) (*public.Server, error) {
 	mux := http.NewServeMux()
 	public.Module(mux, handlers, dependencies.Metrics, dependencies.Logger)
-	return internal.NewServer(mux, cfg, dependencies.DB, dependencies.Metrics, dependencies.Logger)
+	server := public.NewServer(mux, cfg, dependencies.DB, dependencies.Metrics, dependencies.Logger)
+	if err := server.Run(ctx); err != nil {
+		return nil, err
+	}
+	return server, nil
 }

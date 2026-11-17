@@ -39,7 +39,12 @@ func (r *Repository[T, M]) Get(ctx context.Context, user string, id uint64) (T, 
 func (r *Repository[T, M]) Update(ctx context.Context, v T) error {
 	id, user := r.Key(v)
 	var m M
-	result := DB(ctx, r.DB).Model(&m).Where("user_id = ? AND id = ?", user, id).Updates(r.Changes(v))
+	result := DB(
+		ctx,
+		r.DB,
+	).Model(&m).
+		Where("user_id = ? AND id = ?", user, id).
+		Updates(r.Changes(v))
 	return RepositoryError(result.Error, r.Entity)
 }
 func (r *Repository[T, M]) Delete(ctx context.Context, v *T) error {

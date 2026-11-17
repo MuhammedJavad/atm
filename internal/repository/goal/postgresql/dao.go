@@ -21,8 +21,25 @@ type goalModel struct {
 
 func (goalModel) TableName() string { return "goals" }
 func fromDomain(g goal.Goal) goalModel {
-	return goalModel{ID: g.ID(), CreatedAt: g.CreatedAt, UpdatedAt: g.UpdatedAt, Title: g.Title, Type: string(g.Type), ParentID: g.ParentID, UserID: g.User(), In: g.In}
+	return goalModel{
+		ID:        g.ID(),
+		CreatedAt: g.CreatedAt,
+		UpdatedAt: g.UpdatedAt,
+		Title:     g.Title,
+		Type:      string(g.Type),
+		ParentID:  g.ParentID,
+		UserID:    g.User(),
+		In:        g.In,
+	}
 }
 func (m goalModel) toDomain() goal.Goal {
-	return goal.Goal{Aggregate: ddd.NewAggregate(m.ID, m.UserID, "goal"), CreatedAt: m.CreatedAt.UTC(), UpdatedAt: m.UpdatedAt, Title: m.Title, Type: goal.Type(m.Type), ParentID: m.ParentID, In: m.In}
+	return goal.Goal{
+		Aggregate: ddd.NewAggregate(m.ID, m.UserID, "goal"),
+		CreatedAt: m.CreatedAt.UTC(),
+		UpdatedAt: m.UpdatedAt,
+		Title:     m.Title,
+		Type:      goal.Type(m.Type),
+		ParentID:  m.ParentID,
+		In:        m.In,
+	}
 }

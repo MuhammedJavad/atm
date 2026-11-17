@@ -21,13 +21,30 @@ func New(db *gorm.DB, m *metrics.Metrics) goal.Repository {
 	return &Repository{
 		db:      db,
 		metrics: m,
-		Repository: &dbcontext.Repository[goal.Goal, goalModel]{DB: db, Entity: "goal", From: fromDomain, To: func(m goalModel) goal.Goal { return m.toDomain() }, Key: func(g goal.Goal) (uint64, string) { return g.ID(), g.User() },
+		Repository: &dbcontext.Repository[goal.Goal, goalModel]{
+			DB:     db,
+			Entity: "goal",
+			From:   fromDomain,
+			To:     func(m goalModel) goal.Goal { return m.toDomain() },
+			Key:    func(g goal.Goal) (uint64, string) { return g.ID(), g.User() },
 			Changes: func(g goal.Goal) map[string]any {
-				return map[string]any{"title": g.Title, "type": string(g.Type), "parent_id": g.ParentID, "in": g.In, "updated_at": g.UpdatedAt}
-			}}}
+				return map[string]any{
+					"title":      g.Title,
+					"type":       string(g.Type),
+					"parent_id":  g.ParentID,
+					"in":         g.In,
+					"updated_at": g.UpdatedAt,
+				}
+			},
+		},
+	}
 }
 
-func (r *Repository) List(ctx context.Context, userID string, f goal.Filter) (result []goal.Goal, err error) {
+func (r *Repository) List(
+	ctx context.Context,
+	userID string,
+	f goal.Filter,
+) (result []goal.Goal, err error) {
 	start := time.Now()
 	defer func() { r.metrics.Observe("database", "goal.list", start, err) }()
 
@@ -47,7 +64,11 @@ func (r *Repository) List(ctx context.Context, userID string, f goal.Filter) (re
 	if f.Year != nil {
 		begin := time.Date(*f.Year, 1, 1, 0, 0, 0, 0, time.UTC)
 		end := begin.AddDate(1, 0, 0)
-		query = query.Where(r.quoted("in")+" >= ? AND "+r.quoted("in")+" < ?", begin.Format(time.DateOnly), end.Format(time.DateOnly))
+		query = query.Where(
+			r.quoted("in")+" >= ? AND "+r.quoted("in")+" < ?",
+			begin.Format(time.DateOnly),
+			end.Format(time.DateOnly),
+		)
 	}
 
 	if f.Month != nil {

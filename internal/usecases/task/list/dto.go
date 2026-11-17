@@ -21,7 +21,19 @@ type output struct {
 }
 
 func viewTask(t task.Task) output {
-	return output{t.ID(), t.Title, t.Notes, t.GoalID, t.Completed, t.On.Format(time.DateOnly), t.WeekStart.Format(time.DateOnly), t.Start, t.End, t.CreatedAt, t.UpdatedAt}
+	return output{
+		t.ID(),
+		t.Title,
+		t.Notes,
+		t.GoalID,
+		t.Completed,
+		t.On.Format(time.DateOnly),
+		t.WeekStart.Format(time.DateOnly),
+		t.Start,
+		t.End,
+		t.CreatedAt,
+		t.UpdatedAt,
+	}
 }
 
 type input struct {

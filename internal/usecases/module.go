@@ -41,8 +41,12 @@ func Module(repositories repository.Repositories, logger *slog.Logger) Handlers 
 		DeleteGoal: goaldelete.Module(goaldelete.Params{Goals: repositories.Goals, Logger: logger}),
 		ListTask:   tasklist.Module(tasklist.Params{Tasks: repositories.Tasks}),
 		GetTask:    taskget.Module(taskget.Params{Tasks: repositories.Tasks}),
-		AddTask:    taskadd.Module(taskadd.Params{Goals: repositories.Goals, Tasks: repositories.Tasks, Logger: logger}),
-		EditTask:   taskedit.Module(taskedit.Params{Goals: repositories.Goals, Tasks: repositories.Tasks, Logger: logger}),
+		AddTask: taskadd.Module(
+			taskadd.Params{Goals: repositories.Goals, Tasks: repositories.Tasks, Logger: logger},
+		),
+		EditTask: taskedit.Module(
+			taskedit.Params{Goals: repositories.Goals, Tasks: repositories.Tasks, Logger: logger},
+		),
 		DeleteTask: taskdelete.Module(taskdelete.Params{Tasks: repositories.Tasks, Logger: logger}),
 	}
 }
