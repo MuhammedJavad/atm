@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/MuhammedJavad/atm/internal/usecases/user"
+
 	"github.com/MuhammedJavad/atm/internal/repository"
 
 	goaladd "github.com/MuhammedJavad/atm/internal/usecases/goal/add"
@@ -19,6 +21,7 @@ import (
 )
 
 type Handlers struct {
+	Users      user.Handlers
 	ListGoal   http.HandlerFunc
 	GetGoal    http.HandlerFunc
 	AddGoal    http.HandlerFunc
@@ -34,6 +37,7 @@ type Handlers struct {
 // Module constructs each operation with its repository dependencies.
 func Module(repositories repository.Repositories, logger *slog.Logger) Handlers {
 	return Handlers{
+		Users:      user.Handlers{Repo: repositories.Users},
 		ListGoal:   goallist.Module(goallist.Params{Goals: repositories.Goals}),
 		GetGoal:    goalget.Module(goalget.Params{Goals: repositories.Goals}),
 		AddGoal:    goaladd.Module(goaladd.Params{Goals: repositories.Goals, Logger: logger}),

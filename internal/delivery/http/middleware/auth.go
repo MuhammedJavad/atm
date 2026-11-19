@@ -1,33 +1,28 @@
 package middleware
 
 import (
-	"context"
 	"net/http"
+	"strings"
 
-	"github.com/google/uuid"
-
+	"github.com/MuhammedJavad/atm/internal/domain/user"
 	"github.com/MuhammedJavad/atm/internal/pkg/httpx"
+	accounts "github.com/MuhammedJavad/atm/internal/usecases/user"
 )
 
-const DefaultUserID = "00000000-0000-4000-8000-000000000001"
-
-func UserID(ctx context.Context) string {
-	id, _ := ctx.Value(httpx.UserID).(string)
-	parsed, err := uuid.Parse(id)
-	if err != nil || parsed == uuid.Nil {
-		return ""
-	}
-	return parsed.String()
-}
-
-// Auth accepts every request for v1 and assigns one local identity.
-func Auth(endpoint string) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			next.ServeHTTP(
-				w,
-				r.WithContext(context.WithValue(r.Context(), httpx.UserID, DefaultUserID)),
-			)
-		})
+func Auth(repo user.Repository, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		scheme, token, ok := strings.Cut(r.Header.Get("Authorization"), " ")
+		if !ok || !strings.EqualFold(scheme, "Bearer") || len(token) != 43 {
+			httpx.WriteError(w, user.Unauthorized)
+			return
+		}
+		hash := user.TokenHash(token)
+		account, err := repo.Resolve(r.Context(), hash)
+		if err != nil {
+			httpx.WriteError(w, err)
+			return
+		}
+		ctx := accounts.WithSession(r.Context(), accounts.Session{Account: account, Hash: hash})
+		next(w, r.WithContext(ctx))
 	}
 }

@@ -1,6 +1,18 @@
 # API
 
-Base path: `/api/v1`. Every request uses the v1 auth stub’s fixed local identity. Headers and bodies cannot override it.
+All paths below are relative to `/api/v1`.
+
+## Accounts
+
+| Method | Path | Input and result |
+| --- | --- | --- |
+| POST | `/users` | Send `email` and `password` as JSON. Returns 201 with account ID and normalized email, or 409 for a duplicate email. Passwords must be 12–72 bytes. |
+| POST | `/sessions` | Send the same credentials. Returns 200 with a bearer token in `data.token`, valid for 24 hours. |
+| GET | `/users/me` | Returns the signed-in account ID and email. |
+| DELETE | `/sessions/current` | Revokes the current token and returns 204. Other devices stay signed in. |
+| DELETE | `/users/me` | Send the current password in a JSON object. Deletes the account, its sessions, goals, and tasks in one transaction. Returns 204. |
+
+Send `Authorization: Bearer <token>` on all goal, task, and account requests except registration and login. Invalid credentials or sessions return 401.
 
 ## Goals
 
@@ -36,4 +48,4 @@ Calendars and history are client views of goal periods and task date/time fields
 
 ## Local Flutter web client
 
-The HTTP server permits CORS only from `http://localhost:8080` and `http://127.0.0.1:8080` with GET/POST/PUT/DELETE/OPTIONS and the Content-Type header. The default API bind remains `127.0.0.1:5100`. This unauthenticated local setup is not intended for public exposure.
+The HTTP server permits CORS only from `http://localhost:8080` and `http://127.0.0.1:8080` with GET/POST/PUT/DELETE/OPTIONS and the Content-Type and Authorization headers. The default API bind remains `127.0.0.1:5100`.

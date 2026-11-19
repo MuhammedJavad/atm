@@ -12,7 +12,7 @@ go run . serve
 
 The default address is `127.0.0.1:5100`. Set `DATABASE_URL` to your Supabase PostgreSQL connection URL. Configuration comes from environment variables through `config.Load()`, with defaults for optional values. Invalid integer syntax falls back to the default, following the insight-hub pattern; invalid port ranges and database settings are rejected at startup. The application expects the database schema to be provisioned externally. The root `main.go` calls `cmd.Run`; `cmd/main.go` owns application wiring and graceful lifecycle management. Run with no arguments or `serve`; logs use `log/slog`.
 
-The v1 auth stub accepts every request and assigns user `00000000-0000-4000-8000-000000000001`. Headers and request bodies cannot change that identity. There is no external authentication provider.
+Apply migration 000004 before starting this version. Register and log in to obtain a 24-hour bearer token for goal and task requests. Existing records keep their original owner IDs as login-disabled accounts. See [account endpoints](docs/API.md#accounts).
 
 Business routes under `/api/v1`:
 

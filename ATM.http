@@ -1,43 +1,71 @@
 @api = http://localhost:5100/api/v1
 
+@credentials = {"email":"developer@example.com","password":"local-example-password"}
+
+### Register
+POST {{api}}/users
+Content-Type: application/json
+
+{{credentials}}
+
+### Log in
+# @name login
+POST {{api}}/sessions
+Content-Type: application/json
+
+{{credentials}}
+
+@token = {{login.response.body.$.data.token}}
+
+
 ### Create goal
 POST {{api}}/goals
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {"title":"Learn Go","type":"year","in":"2026-01-01"}
 
 ### List goals
 GET {{api}}/goals?year=2026
+Authorization: Bearer {{token}}
 
 ### Read goal
 GET {{api}}/goals/1
+Authorization: Bearer {{token}}
 
 ### Update goal
 PUT {{api}}/goals/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {"title":"Practice Go","type":"year","in":"2026-01-01"}
 
 ### Create task
 POST {{api}}/tasks
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {"title":"Build CRUD","goalId":1,"on":"2026-10-30"}
 
 ### List tasks
 GET {{api}}/tasks
+Authorization: Bearer {{token}}
 
 ### Read task
 GET {{api}}/tasks/1
+Authorization: Bearer {{token}}
 
 ### Update task
 PUT {{api}}/tasks/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {"title":"Build CRUD","goalId":1,"on":"2026-10-30","completed":true}
 
 ### Delete task
 DELETE {{api}}/tasks/1
+Authorization: Bearer {{token}}
 
 ### Delete goal
 DELETE {{api}}/goals/1
+Authorization: Bearer {{token}}

@@ -56,6 +56,11 @@ func NewServer(
 		if err == nil {
 			err = db.WithContext(ctx).Exec("SELECT id FROM tasks LIMIT 1").Error
 		}
+		if err == nil {
+			err = db.WithContext(ctx).
+				Exec("SELECT u.id FROM users u JOIN user_sessions s ON s.user_id = u.id LIMIT 0").
+				Error
+		}
 		if err != nil {
 			httpx.Write(w, 503, httpx.SadResponse("Unavailable"))
 			return

@@ -17,13 +17,20 @@ type Params struct {
 }
 
 func New(p Params) {
-	register := func(pattern, endpoint string, handler http.HandlerFunc) {
+	public := func(pattern, endpoint string, handler http.HandlerFunc) {
 		p.Engine.Handle(pattern,
 			middleware.Observability(endpoint, p.Metrics, p.Logger)(
-				middleware.Secure(endpoint)(
-					middleware.Auth(endpoint)(
-						handler))))
+				middleware.Secure(endpoint)(handler)))
 	}
+	accounts := p.Handlers.Users
+	register := func(pattern, endpoint string, handler http.HandlerFunc) {
+		public(pattern, endpoint, middleware.Auth(accounts.Repo, handler))
+	}
+	public("POST /api/v1/users", "user.register", accounts.Register)
+	public("POST /api/v1/sessions", "user.login", accounts.Login)
+	register("GET /api/v1/users/me", "user.me", accounts.Me)
+	register("DELETE /api/v1/sessions/current", "user.logout", accounts.Logout)
+	register("DELETE /api/v1/users/me", "user.delete", accounts.Delete)
 
 	register("GET /api/v1/goals", "goal.list", p.Handlers.ListGoal)
 	register("GET /api/v1/goals/{id}", "goal.get", p.Handlers.GetGoal)
