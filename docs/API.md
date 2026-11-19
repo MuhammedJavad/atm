@@ -7,10 +7,12 @@ All paths below are relative to `/api/v1`.
 | Method | Path | Input and result |
 | --- | --- | --- |
 | POST | `/users` | Send `email` and `password` as JSON. Returns 201 with account ID and normalized email, or 409 for a duplicate email. Passwords must be 12–72 bytes. |
-| POST | `/sessions` | Send the same credentials. Returns 200 with a bearer token in `data.token`, valid for 24 hours. |
+| POST | `/sessions` | Send the same credentials. Returns 200 with a signed JWT in `data.token`, valid for 24 hours. |
 | GET | `/users/me` | Returns the signed-in account ID and email. |
 | DELETE | `/sessions/current` | Revokes the current token and returns 204. Other devices stay signed in. |
 | DELETE | `/users/me` | Send the current password in a JSON object. Deletes the account, its sessions, goals, and tasks in one transaction. Returns 204. |
+
+Existing opaque tokens require a fresh login after upgrading.
 
 Send `Authorization: Bearer <token>` on all goal, task, and account requests except registration and login. Invalid credentials or sessions return 401.
 

@@ -4,12 +4,16 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/MuhammedJavad/atm/internal/delivery/http/session"
+	"github.com/MuhammedJavad/atm/internal/pkg/httpx"
+
 	"github.com/MuhammedJavad/atm/internal/delivery/http/middleware"
 	"github.com/MuhammedJavad/atm/internal/usecases"
 	"github.com/MuhammedJavad/atm/pkg/metrics"
 )
 
 type Params struct {
+	Sessions *session.Manager
 	Handlers usecases.Handlers
 	Metrics  *metrics.Metrics
 	Logger   *slog.Logger
@@ -22,15 +26,25 @@ func New(p Params) {
 			middleware.Observability(endpoint, p.Metrics, p.Logger)(
 				middleware.Secure(endpoint)(handler)))
 	}
-	accounts := p.Handlers.Users
+
 	register := func(pattern, endpoint string, handler http.HandlerFunc) {
-		public(pattern, endpoint, middleware.Auth(accounts.Repo, handler))
+		public(pattern, endpoint, middleware.Auth(p.Sessions, handler))
 	}
-	public("POST /api/v1/users", "user.register", accounts.Register)
-	public("POST /api/v1/sessions", "user.login", accounts.Login)
-	register("GET /api/v1/users/me", "user.me", accounts.Me)
-	register("DELETE /api/v1/sessions/current", "user.logout", accounts.Logout)
-	register("DELETE /api/v1/users/me", "user.delete", accounts.Delete)
+	public("POST /api/v1/users", "user.register", p.Handlers.RegisterUser)
+	public("POST /api/v1/sessions", "user.login", p.Handlers.LoginUser)
+	register("GET /api/v1/users/me", "user.me", p.Handlers.GetUser)
+	register(
+		"DELETE /api/v1/sessions/current",
+		"user.logout",
+		func(w http.ResponseWriter, r *http.Request) {
+			if err := p.Sessions.Revoke(r.Context(), middleware.Bearer(r)); err != nil {
+				httpx.WriteError(w, err)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		},
+	)
+	register("DELETE /api/v1/users/me", "user.delete", p.Handlers.DeleteUser)
 
 	register("GET /api/v1/goals", "goal.list", p.Handlers.ListGoal)
 	register("GET /api/v1/goals/{id}", "goal.get", p.Handlers.GetGoal)

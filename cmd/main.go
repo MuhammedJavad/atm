@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/MuhammedJavad/atm/internal/delivery/http/session"
+
 	"github.com/MuhammedJavad/atm/config"
 	public "github.com/MuhammedJavad/atm/internal/delivery/http"
 	infrastructure "github.com/MuhammedJavad/atm/internal/pkg"
@@ -70,14 +72,13 @@ func serve(ctx context.Context, cfg *config.Config) (err error) {
 func createDependencies(
 	ctx context.Context,
 	cfg *config.Config,
-) (*infrastructure.Dependencies, usecases.Handlers, error) {
+) (*infrastructure.Dependencies, repository.Repositories, error) {
 	dependencies, err := infrastructure.Module(ctx, cfg)
 	if err != nil {
-		return nil, usecases.Handlers{}, err
+		return nil, repository.Repositories{}, err
 	}
 	repositories := repository.Module(dependencies.DB, dependencies.Metrics)
-	handlers := usecases.Module(repositories, dependencies.Logger)
-	return dependencies, handlers, nil
+	return dependencies, repositories, nil
 }
 
 // startServer registers delivery routes and starts the HTTP listener.
@@ -85,10 +86,12 @@ func startServer(
 	ctx context.Context,
 	cfg *config.Config,
 	dependencies *infrastructure.Dependencies,
-	handlers usecases.Handlers,
+	repositories repository.Repositories,
 ) (*public.Server, error) {
 	mux := http.NewServeMux()
-	public.Module(mux, handlers, dependencies.Metrics, dependencies.Logger)
+	sessions := session.New(dependencies.DB, cfg.JWTSecret)
+	handlers := usecases.Module(repositories, dependencies.Logger, sessions.Issue)
+	public.Module(mux, handlers, dependencies.Metrics, dependencies.Logger, sessions)
 	server := public.NewServer(mux, cfg, dependencies.DB, dependencies.Metrics, dependencies.Logger)
 	if err := server.Run(ctx); err != nil {
 		return nil, err

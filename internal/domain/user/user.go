@@ -1,10 +1,10 @@
 package user
 
 import (
-	"context"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
+	"errors"
+
+	"github.com/google/uuid"
+
 	"net/mail"
 	"strings"
 
@@ -19,28 +19,19 @@ type Account struct {
 	PasswordHash string `json:"-"`
 }
 
-type Repository interface {
-	Create(context.Context, *Account) error
-	ByEmail(context.Context, string) (Account, error)
-	StartSession(context.Context, string, []byte) error
-	Resolve(context.Context, []byte) (Account, error)
-	EndSession(context.Context, []byte) error
-	Delete(context.Context, string) error
-}
-
 var Unauthorized = &apperr.Error{Status: 401, Message: "Invalid credentials or session"}
 
 func NormalizeEmail(email string) (string, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	addr, err := mail.ParseAddress(email)
 	if err != nil || addr.Address != email || len(email) > 254 {
-		return "", apperr.Invalid("Enter a valid email address")
+		return "", apperr.DomainError(errors.New("enter a valid email address"))
 	}
 	return email, nil
 }
-func HashPassword(password string) (string, error) {
+func hashPassword(password string) (string, error) {
 	if len(password) < 12 || len(password) > 72 {
-		return "", apperr.Invalid("Password must contain 12 to 72 bytes")
+		return "", apperr.DomainError(errors.New("password must contain 12 to 72 bytes"))
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	return string(hash), err
@@ -50,13 +41,14 @@ func (a Account) Verify(password string) bool {
 		bcrypt.CompareHashAndPassword([]byte(a.PasswordHash), []byte(password)) == nil
 }
 
-func NewToken() (string, []byte) {
-	var raw [32]byte
-	rand.Read(raw[:])
-	token := base64.RawURLEncoding.EncodeToString(raw[:])
-	return token, TokenHash(token)
-}
-func TokenHash(token string) []byte {
-	sum := sha256.Sum256([]byte(token))
-	return sum[:]
+func New(email, password string) (Account, error) {
+	email, err := NormalizeEmail(email)
+	if err != nil {
+		return Account{}, err
+	}
+	hash, err := hashPassword(password)
+	if err != nil {
+		return Account{}, err
+	}
+	return Account{ID: uuid.NewString(), Email: email, PasswordHash: hash}, nil
 }

@@ -5,6 +5,8 @@ A Go HTTP API for goal and task CRUD. The server uses `net/http`, GORM, and expl
 Run with Supabase PostgreSQL:
 
 ```sh
+# Generate once and persist the same secret across restarts and replicas.
+export JWT_SIGNING_KEY="$(openssl rand -hex 32)"
 export DATABASE_URL='postgresql://postgres:password@host:5432/postgres?sslmode=require'
 # See .env.example for optional environment variables.
 go run . serve
