@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm/logger"
 
 	"github.com/MuhammedJavad/atm/config"
+	"github.com/MuhammedJavad/atm/pkg/outbox"
 )
 
 func New(ctx context.Context, config *config.Config) (*gorm.DB, error) {
@@ -40,4 +41,16 @@ func New(ctx context.Context, config *config.Config) (*gorm.DB, error) {
 	}
 
 	return db, nil
+}
+
+func Close(db *gorm.DB) error {
+	pool, err := db.DB()
+	if err != nil {
+		return err
+	}
+	return pool.Close()
+}
+
+func NewOutbox(db *gorm.DB) outbox.Outbox {
+	return newOutbox(db)
 }

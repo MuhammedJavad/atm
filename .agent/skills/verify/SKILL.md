@@ -16,7 +16,7 @@ The test paths below are discovery hints for the current tree; tests may be abse
 - Dependency registration: locate `TestExplicitApplicationWiring`, which needs no live database.
 - Module composition and identity: `internal/usecases/module_test.go` and `internal/delivery/http/read_test.go`.
 - Goal deletion semantics: operation HTTP tests and disposable PostgreSQL integration coverage when present.
-- Startup/shutdown and wiring: `cmd/main_test.go`; HTTP request draining and shutdown deadlines: `internal/delivery/http/internal_test.go`. The root `main.go` calls `cmd.Run` in `cmd/main.go`, which owns signal handling and lifecycle orchestration through separate `createDependencies` and `startServer` helpers. The HTTP `Server` lives in `internal/delivery/http/internal.go`. Configuration uses environment-only `config.Load()`; there is no separate app package.
+- Startup/shutdown and wiring: `cmd/main_test.go`; HTTP request draining and shutdown deadlines: `internal/delivery/http/handler_test.go`. The root `main.go` calls `cmd.Run` in `cmd/main.go`, which owns signal handling and lifecycle orchestration through `createDependencies` and a call to delivery `Start(ctx, Params)`. The delivery package owns the mux and listener in `start.go`, route registration and shutdown in `handler.go`, and health/readiness in `helth.go`. Configuration uses environment-only `config.Load()`; there is no separate app package.
 - Outbox/transactions: `internal/pkg/postgresql/outbox/outbox_test.go`.
 - Configuration environment overrides/defaults and startup validation: `config/config_test.go`. Configuration follows the insight-hub `Load()`/environment-helper pattern; malformed integers fall back to defaults, while invalid port ranges and database settings fail validation.
 

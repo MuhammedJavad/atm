@@ -14,9 +14,8 @@ Dependency composition follows the existing module files:
 `internal/pkg/module.go` creates shared infrastructure;
 `internal/repository/module.go` creates repository interfaces;
 `internal/usecases/module.go` calls each operation's module constructor;
-`internal/delivery/http/module.go` registers the resulting named struct fields
-on the shared mux. Module functions use ordinary calls and return values.
+`internal/delivery/http/start.go` creates the mux and calls the private constructor in `handler.go` to register routes. Module functions use ordinary calls and return values.
 Adding a dependency requires updating a constructor call, so missing arguments
 are checked at compile time.
 
-Operation modules construct their use case directly and return its HTTP handler method; they have no separate constructor wrappers. `cmd/main.go` separates dependency creation (`createDependencies`) from HTTP setup/start (`startServer`). HTTP server logic lives in `internal/delivery/http/internal.go`, with business route registration in `handler.go`.
+Operation modules construct their use case directly and return its HTTP handler method; they have no separate constructor wrappers. `cmd/main.go` creates dependencies and calls delivery `Start(ctx, Params)`. The delivery package creates the mux in `start.go`; its private constructor and business route registration remain in `handler.go`. Health and readiness live in `helth.go`.

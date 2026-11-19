@@ -4,17 +4,22 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
 	"github.com/MuhammedJavad/atm/config"
-	public "github.com/MuhammedJavad/atm/internal/delivery/http"
-	infrastructure "github.com/MuhammedJavad/atm/internal/pkg"
+	delivery "github.com/MuhammedJavad/atm/internal/delivery/http"
+
+	"github.com/MuhammedJavad/atm/internal/pkg/postgresql"
 	"github.com/MuhammedJavad/atm/internal/repository"
 	"github.com/MuhammedJavad/atm/internal/usecases"
+	"github.com/MuhammedJavad/atm/pkg/ddd"
+	"github.com/MuhammedJavad/atm/pkg/metrics"
+	"github.com/MuhammedJavad/atm/pkg/outbox"
+	"gorm.io/gorm"
 )
 
 // Run handles process signals and starts the application.
@@ -44,13 +49,20 @@ func run(ctx context.Context, args []string) error {
 func serve(ctx context.Context, cfg *config.Config) (err error) {
 	startCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	dependencies, handlers, err := createDependencies(startCtx, cfg)
+
+	dependencies, err := createDependencies(startCtx, cfg)
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, dependencies.Close()) }()
+	defer func() { err = errors.Join(err, postgresql.Close(dependencies.db)) }()
 
-	server, err := startServer(startCtx, cfg, dependencies, handlers)
+	server, err := delivery.Start(startCtx, delivery.Params{
+		Config:   cfg,
+		DB:       dependencies.db,
+		Handlers: dependencies.handlers,
+		Metrics:  dependencies.metrics,
+		Logger:   dependencies.logger,
+	})
 	if err != nil {
 		return err
 	}
@@ -66,32 +78,31 @@ func serve(ctx context.Context, cfg *config.Config) (err error) {
 	return errors.Join(err, server.Shutdown(stopCtx))
 }
 
-// createDependencies constructs infrastructure, repositories, and operation handlers.
-func createDependencies(
-	ctx context.Context,
-	cfg *config.Config,
-) (*infrastructure.Dependencies, usecases.Handlers, error) {
-	dependencies, err := infrastructure.Module(ctx, cfg)
-	if err != nil {
-		return nil, usecases.Handlers{}, err
-	}
-	repositories := repository.Module(dependencies.DB, dependencies.Metrics)
-	handlers := usecases.Module(repositories, dependencies.Logger)
-	return dependencies, handlers, nil
+type deps struct {
+	db       *gorm.DB
+	metrics  *metrics.Metrics
+	logger   *slog.Logger
+	uow      ddd.UnitOfWork
+	outbox   outbox.Outbox
+	deps     *deps
+	handlers usecases.Handlers
 }
 
-// startServer registers delivery routes and starts the HTTP listener.
-func startServer(
-	ctx context.Context,
-	cfg *config.Config,
-	dependencies *infrastructure.Dependencies,
-	handlers usecases.Handlers,
-) (*public.Server, error) {
-	mux := http.NewServeMux()
-	public.Module(mux, handlers, dependencies.Metrics, dependencies.Logger)
-	server := public.NewServer(mux, cfg, dependencies.DB, dependencies.Metrics, dependencies.Logger)
-	if err := server.Run(ctx); err != nil {
-		return nil, err
+// createDependencies constructs infrastructure, repositories, and operation handlers.
+func createDependencies(ctx context.Context, cfg *config.Config) (deps, error) {
+	var d deps
+	var err error
+
+	d.db, err = postgresql.New(ctx, cfg)
+	if err != nil {
+		return d, err
 	}
-	return server, nil
+
+	d.metrics = metrics.New()
+	d.logger = slog.New(slog.NewJSONHandler(os.Stderr, nil))
+	d.uow = postgresql.NewUnitOfWork(d.db)
+	d.outbox = postgresql.NewOutbox(d.db)
+
+	d.handlers = usecases.Module(repository.Module(d.db, d.metrics), d.logger)
+	return d, nil
 }

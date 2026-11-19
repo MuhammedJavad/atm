@@ -36,8 +36,7 @@ Test source files are removed after successful verification and builds under the
 See [API examples](ATM.http) and [API details](docs/API.md).
 
 Dependency wiring starts in `cmd/main.go`: infrastructure is created first,
-then repositories, use cases, and HTTP routes. Each existing `module.go` is an
-ordinary Go function that returns its objects or registers its routes.
+then repositories, use cases, and HTTP routes. Each use-case `module.go` is an ordinary Go function that returns its handler. The HTTP delivery package owns mux creation and route registration through `Start(ctx, Params)`.
 For example, `goallist.Module(goallist.Params{Goals: repositories.Goals})`
 constructs a goal-list handler with its repository, using the same constructor
 injection idea as passing dependencies with `new` in .NET. All dependencies are
