@@ -29,7 +29,7 @@ func (s *useCase) handle(ctx context.Context, r input) (response output, err err
 		parent = &value
 	}
 
-	g, e := domainGoal.New(r.UserID, r.Title, r.Type, parent, r.In)
+	g, e := domainGoal.New(r.UserID, r.Title, r.Type, parent, r.In, r.Description)
 	if e != nil {
 		logger.Warn("Invalid domain input", "error", e)
 		return response, e

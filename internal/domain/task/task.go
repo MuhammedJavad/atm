@@ -6,21 +6,23 @@ import (
 	"unicode/utf8"
 
 	"github.com/MuhammedJavad/atm/pkg/ddd"
+	"github.com/MuhammedJavad/atm/pkg/markdown"
 	"github.com/MuhammedJavad/atm/pkg/snowflake"
 )
 
 type Task struct {
 	ddd.Aggregate
-	CreatedAt time.Time
-	UpdatedAt *time.Time
-	Title     string
-	Notes     *string
-	GoalID    *uint64
-	Completed bool
-	WeekStart time.Time
-	On        time.Time
-	Start     *string
-	End       *string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+	Description *string
+	Title       string
+	Notes       *string
+	GoalID      *uint64
+	Completed   bool
+	WeekStart   time.Time
+	On          time.Time
+	Start       *string
+	End         *string
 }
 
 func New(
@@ -28,7 +30,8 @@ func New(
 	notes *string,
 	goalID *uint64,
 	weekStart, on time.Time,
-	start, end *string) (t Task, e error) {
+	start, end *string,
+	description *string) (t Task, e error) {
 	if userID == "" {
 		return t, ErrUserIDRequired
 	}
@@ -48,6 +51,11 @@ func New(
 	if e = t.setTimeRange(start, end); e != nil {
 		return t, e
 	}
+	if err := markdown.Parse(description); err != nil {
+		return t, err
+	}
+	t.Description = description
+
 	t.CreatedAt = time.Now().UTC()
 	return t, nil
 }
@@ -128,7 +136,7 @@ func (t *Task) Edit(
 	notes *string,
 	goalID *uint64,
 	weekStart, on time.Time,
-	start, end *string) (e error) {
+	start, end *string, description *string) (e error) {
 	candidate := *t
 	if e = candidate.setTitle(title); e != nil {
 		return e
@@ -145,6 +153,11 @@ func (t *Task) Edit(
 	if e = candidate.setTimeRange(start, end); e != nil {
 		return e
 	}
+	if err := markdown.Parse(description); err != nil {
+		return err
+	}
+	candidate.Description = description
+
 	now := time.Now().UTC()
 	candidate.UpdatedAt = &now
 	*t = candidate

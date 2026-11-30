@@ -2,11 +2,15 @@ package goal
 
 import (
 	"errors"
+	"github.com/MuhammedJavad/atm/pkg/markdown"
 
 	apperr "github.com/MuhammedJavad/atm/internal/pkg/err"
 )
 
 var (
+	ErrInvalidDescription = apperr.DomainError(
+		markdown.ErrInvalid,
+	)
 	ErrInvalidUserID  = apperr.DomainError(errors.New("user does not own this goal"))
 	ErrUserIDRequired = apperr.DomainError(errors.New("user id is required"))
 	ErrInvalidTitle   = apperr.DomainError(
