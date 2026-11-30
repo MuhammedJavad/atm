@@ -16,7 +16,6 @@ type Task struct {
 	UpdatedAt   *time.Time
 	Description *string
 	Title       string
-	Notes       *string
 	GoalID      *uint64
 	Completed   bool
 	WeekStart   time.Time
@@ -27,7 +26,6 @@ type Task struct {
 
 func New(
 	userID, title string,
-	notes *string,
 	goalID *uint64,
 	weekStart, on time.Time,
 	start, end *string,
@@ -37,9 +35,6 @@ func New(
 	}
 	t.Aggregate = ddd.NewAggregate(snowflake.Generate(), userID, "task")
 	if e = t.setTitle(title); e != nil {
-		return t, e
-	}
-	if e = t.setNotes(notes); e != nil {
 		return t, e
 	}
 	if e = t.setGoal(goalID); e != nil {
@@ -66,14 +61,6 @@ func (t *Task) setTitle(title string) error {
 		return ErrInvalidTitle
 	}
 	t.Title = title
-	return nil
-}
-
-func (t *Task) setNotes(notes *string) error {
-	if notes != nil && utf8.RuneCountInString(*notes) > 1000 {
-		return ErrInvalidNotes
-	}
-	t.Notes = notes
 	return nil
 }
 
@@ -133,15 +120,11 @@ func clock(s string) (time.Time, error) {
 }
 func (t *Task) Edit(
 	title string,
-	notes *string,
 	goalID *uint64,
 	weekStart, on time.Time,
 	start, end *string, description *string) (e error) {
 	candidate := *t
 	if e = candidate.setTitle(title); e != nil {
-		return e
-	}
-	if e = candidate.setNotes(notes); e != nil {
 		return e
 	}
 	if e = candidate.setGoal(goalID); e != nil {

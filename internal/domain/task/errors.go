@@ -11,7 +11,6 @@ var (
 	ErrInvalidTitle   = apperr.DomainError(
 		errors.New("title must contain 1 to 300 characters"),
 	)
-	ErrInvalidNotes        = apperr.DomainError(errors.New("notes must not exceed 1000 characters"))
 	ErrInvalidGoalID       = apperr.DomainError(errors.New("invalid goal id"))
 	ErrOnRequired          = apperr.DomainError(errors.New("on is required"))
 	ErrInvalidWeekStart    = apperr.DomainError(errors.New("weekStart must be the Monday of on"))

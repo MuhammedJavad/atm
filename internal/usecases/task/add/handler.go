@@ -33,7 +33,6 @@ func (s *useCase) handle(ctx context.Context, r input) (response output, err err
 	t, e := task.New(
 		r.UserID,
 		r.Title,
-		r.Notes,
 		r.GoalID,
 		r.WeekStart,
 		r.On,

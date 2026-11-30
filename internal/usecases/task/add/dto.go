@@ -8,7 +8,6 @@ type input struct {
 	Description *string   `json:"description"`
 	UserID      string    `json:"-"`
 	Title       string    `json:"title"`
-	Notes       *string   `json:"notes"`
 	GoalID      *uint64   `json:"goalId"`
 	WeekStart   time.Time `json:"weekStart"`
 	On          time.Time `json:"on"`

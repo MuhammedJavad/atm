@@ -14,7 +14,6 @@ type taskModel struct {
 	CreatedAt   time.Time  `gorm:"column:created_at;<-:create;autoCreateTime:false"`
 	UpdatedAt   *time.Time `gorm:"column:updated_at;<-:update;autoUpdateTime:false"`
 	Title       string     `gorm:"column:title;type:varchar(300);not null"`
-	Notes       *string    `gorm:"column:notes;type:varchar(1000)"`
 	GoalID      *uint64    `gorm:"column:goal_id"`
 	UserID      string     `gorm:"column:user_id;type:uuid;<-:create;not null;index:ix_tasks_user_on_start,priority:1"`
 	Completed   bool       `gorm:"column:completed;type:boolean;not null"`
@@ -32,7 +31,6 @@ func fromDomain(t task.Task) taskModel {
 		UpdatedAt:   t.UpdatedAt,
 		Title:       t.Title,
 		Description: t.Description,
-		Notes:       t.Notes,
 		GoalID:      t.GoalID,
 		UserID:      t.User(),
 		Completed:   t.Completed,
@@ -49,7 +47,6 @@ func (m taskModel) toDomain() task.Task {
 		UpdatedAt:   m.UpdatedAt,
 		Title:       m.Title,
 		Description: m.Description,
-		Notes:       m.Notes,
 		GoalID:      m.GoalID,
 		Completed:   m.Completed,
 		WeekStart:   m.WeekStart,

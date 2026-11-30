@@ -10,7 +10,6 @@ type output struct {
 	Description *string    `json:"description"`
 	ID          uint64     `json:"id"`
 	Title       string     `json:"title"`
-	Notes       *string    `json:"notes"`
 	GoalID      *uint64    `json:"goalId"`
 	Completed   bool       `json:"completed"`
 	On          string     `json:"on"`
@@ -26,7 +25,6 @@ func viewTask(t task.Task) output {
 		t.Description,
 		t.ID(),
 		t.Title,
-		t.Notes,
 		t.GoalID,
 		t.Completed,
 		t.On.Format(time.DateOnly),

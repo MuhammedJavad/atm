@@ -30,7 +30,6 @@ func (s *useCase) handle(ctx context.Context, r input) (response output, err err
 
 	if e = t.Edit(
 		r.Title,
-		r.Notes,
 		r.GoalID,
 		r.WeekStart,
 		r.On,

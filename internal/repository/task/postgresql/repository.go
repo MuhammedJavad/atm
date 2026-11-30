@@ -31,7 +31,6 @@ func New(db *gorm.DB, m *metrics.Metrics) task.Repository {
 				return map[string]any{
 					"description": t.Description,
 					"title":       t.Title,
-					"notes":       t.Notes,
 					"goal_id":     t.GoalID,
 					"completed":   t.Completed,
 					"week_start":  t.WeekStart,
