@@ -6,37 +6,35 @@ import (
 	"unicode/utf8"
 
 	"github.com/MuhammedJavad/atm/pkg/ddd"
+	"github.com/MuhammedJavad/atm/pkg/markdown"
 	"github.com/MuhammedJavad/atm/pkg/snowflake"
 )
 
 type Task struct {
 	ddd.Aggregate
-	CreatedAt time.Time
-	UpdatedAt *time.Time
-	Title     string
-	Notes     *string
-	GoalID    *uint64
-	Completed bool
-	WeekStart time.Time
-	On        time.Time
-	Start     *string
-	End       *string
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+	Description *string
+	Title       string
+	GoalID      *uint64
+	Completed   bool
+	WeekStart   time.Time
+	On          time.Time
+	Start       *string
+	End         *string
 }
 
 func New(
 	userID, title string,
-	notes *string,
 	goalID *uint64,
 	weekStart, on time.Time,
-	start, end *string) (t Task, e error) {
+	start, end *string,
+	description *string) (t Task, e error) {
 	if userID == "" {
 		return t, ErrUserIDRequired
 	}
 	t.Aggregate = ddd.NewAggregate(snowflake.Generate(), userID, "task")
 	if e = t.setTitle(title); e != nil {
-		return t, e
-	}
-	if e = t.setNotes(notes); e != nil {
 		return t, e
 	}
 	if e = t.setGoal(goalID); e != nil {
@@ -48,6 +46,11 @@ func New(
 	if e = t.setTimeRange(start, end); e != nil {
 		return t, e
 	}
+	if err := markdown.Parse(description); err != nil {
+		return t, err
+	}
+	t.Description = description
+
 	t.CreatedAt = time.Now().UTC()
 	return t, nil
 }
@@ -58,14 +61,6 @@ func (t *Task) setTitle(title string) error {
 		return ErrInvalidTitle
 	}
 	t.Title = title
-	return nil
-}
-
-func (t *Task) setNotes(notes *string) error {
-	if notes != nil && utf8.RuneCountInString(*notes) > 1000 {
-		return ErrInvalidNotes
-	}
-	t.Notes = notes
 	return nil
 }
 
@@ -125,15 +120,11 @@ func clock(s string) (time.Time, error) {
 }
 func (t *Task) Edit(
 	title string,
-	notes *string,
 	goalID *uint64,
 	weekStart, on time.Time,
-	start, end *string) (e error) {
+	start, end *string, description *string) (e error) {
 	candidate := *t
 	if e = candidate.setTitle(title); e != nil {
-		return e
-	}
-	if e = candidate.setNotes(notes); e != nil {
 		return e
 	}
 	if e = candidate.setGoal(goalID); e != nil {
@@ -145,6 +136,11 @@ func (t *Task) Edit(
 	if e = candidate.setTimeRange(start, end); e != nil {
 		return e
 	}
+	if err := markdown.Parse(description); err != nil {
+		return err
+	}
+	candidate.Description = description
+
 	now := time.Now().UTC()
 	candidate.UpdatedAt = &now
 	*t = candidate

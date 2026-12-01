@@ -29,11 +29,12 @@ func New(db *gorm.DB, m *metrics.Metrics) goal.Repository {
 			Key:    func(g goal.Goal) (uint64, string) { return g.ID(), g.User() },
 			Changes: func(g goal.Goal) map[string]any {
 				return map[string]any{
-					"title":      g.Title,
-					"type":       string(g.Type),
-					"parent_id":  g.ParentID,
-					"in":         g.In,
-					"updated_at": g.UpdatedAt,
+					"description": g.Description,
+					"title":       g.Title,
+					"type":        string(g.Type),
+					"parent_id":   g.ParentID,
+					"in":          g.In,
+					"updated_at":  g.UpdatedAt,
 				}
 			},
 		},

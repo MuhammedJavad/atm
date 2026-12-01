@@ -6,23 +6,26 @@ import (
 	"unicode/utf8"
 
 	"github.com/MuhammedJavad/atm/pkg/ddd"
+	"github.com/MuhammedJavad/atm/pkg/markdown"
 	"github.com/MuhammedJavad/atm/pkg/snowflake"
 )
 
 type Goal struct {
 	ddd.Aggregate
-	CreatedAt time.Time
-	UpdatedAt *time.Time
-	Title     string
-	Type      Type
-	ParentID  *uint64
-	In        time.Time
+	CreatedAt   time.Time
+	UpdatedAt   *time.Time
+	Description *string
+	Title       string
+	Type        Type
+	ParentID    *uint64
+	In          time.Time
 }
 
 func New(
 	userID, title, kind string,
 	parent *Goal,
-	in time.Time) (g Goal, e error) {
+	in time.Time,
+	description *string) (g Goal, e error) {
 	if userID == "" {
 		return g, ErrUserIDRequired
 	}
@@ -46,6 +49,11 @@ func New(
 		return g, e
 	}
 
+	if err := markdown.Parse(description); err != nil {
+		return g, ErrInvalidDescription
+	}
+	g.Description = description
+
 	g.CreatedAt = time.Now().UTC()
 	return g, nil
 }
@@ -53,7 +61,8 @@ func New(
 func (g *Goal) Edit(
 	title, kind string,
 	parent *Goal,
-	in time.Time) (e error) {
+	in time.Time,
+	description *string) (e error) {
 	candidate := *g
 
 	title = strings.TrimSpace(title)
@@ -73,6 +82,11 @@ func (g *Goal) Edit(
 	if e = candidate.setParent(parent); e != nil {
 		return e
 	}
+
+	if err := markdown.Parse(description); err != nil {
+		return ErrInvalidDescription
+	}
+	candidate.Description = description
 
 	now := time.Now().UTC()
 	candidate.UpdatedAt = &now

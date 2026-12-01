@@ -5,14 +5,14 @@ import (
 )
 
 type input struct {
-	UserID    string    `json:"-"`
-	Title     string    `json:"title"`
-	Notes     *string   `json:"notes"`
-	GoalID    *uint64   `json:"goalId"`
-	WeekStart time.Time `json:"weekStart"`
-	On        time.Time `json:"on"`
-	Start     *string   `json:"start"`
-	End       *string   `json:"end"`
+	Description *string   `json:"description"`
+	UserID      string    `json:"-"`
+	Title       string    `json:"title"`
+	GoalID      *uint64   `json:"goalId"`
+	WeekStart   time.Time `json:"weekStart"`
+	On          time.Time `json:"on"`
+	Start       *string   `json:"start"`
+	End         *string   `json:"end"`
 }
 
 type output struct {

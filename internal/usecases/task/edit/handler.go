@@ -28,7 +28,15 @@ func (s *useCase) handle(ctx context.Context, r input) (response output, err err
 		return response, e
 	}
 
-	if e = t.Edit(r.Title, r.Notes, r.GoalID, r.WeekStart, r.On, r.Start, r.End); e != nil {
+	if e = t.Edit(
+		r.Title,
+		r.GoalID,
+		r.WeekStart,
+		r.On,
+		r.Start,
+		r.End,
+		r.Description,
+	); e != nil {
 		logger.Warn("Invalid domain input", "error", e)
 		return response, e
 	}

@@ -5,12 +5,13 @@ import (
 )
 
 type input struct {
-	ID       uint64    `json:"-"`
-	UserID   string    `json:"-"`
-	Title    string    `json:"title"`
-	Type     string    `json:"type"`
-	In       time.Time `json:"in"`
-	ParentID *uint64   `json:"parentId"`
+	Description *string   `json:"description"`
+	ID          uint64    `json:"-"`
+	UserID      string    `json:"-"`
+	Title       string    `json:"title"`
+	Type        string    `json:"type"`
+	In          time.Time `json:"in"`
+	ParentID    *uint64   `json:"parentId"`
 }
 
 type output struct {

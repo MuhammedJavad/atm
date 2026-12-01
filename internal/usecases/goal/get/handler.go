@@ -19,13 +19,14 @@ func (s *useCase) handle(ctx context.Context, r input) (output, error) {
 	}
 
 	o := output{
-		ID:        value.ID(),
-		Title:     value.Title,
-		Type:      value.Type,
-		In:        value.In.Format(time.DateOnly),
-		ParentID:  value.ParentID,
-		CreatedAt: value.CreatedAt,
-		UpdatedAt: value.UpdatedAt,
+		Description: value.Description,
+		ID:          value.ID(),
+		Title:       value.Title,
+		Type:        value.Type,
+		In:          value.In.Format(time.DateOnly),
+		ParentID:    value.ParentID,
+		CreatedAt:   value.CreatedAt,
+		UpdatedAt:   value.UpdatedAt,
 	}
 	return o, nil
 }

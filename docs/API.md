@@ -20,17 +20,19 @@ Send `Authorization: Bearer <token>` on all goal, task, and account requests exc
 
 POST/GET `/goals`; GET/PUT/DELETE `/goals/{id}`.
 
-Create/update fields: `title`, `type` (`year` or `month`), `in` (`YYYY-MM-DD`), nullable `parentId`. Year dates normalize to January 1 and month dates to the first of the month. Monthly parent links must reference yearly goals in the same year.
+Create/update fields: `title`, `type` (`year` or `month`), `in` (`YYYY-MM-DD`), nullable `parentId`, and nullable `description`. Year dates normalize to January 1 and month dates to the first of the month. Monthly parent links must reference yearly goals in the same year.
 
-List filters: `type`, `year`, `month`, `parentId`, and repeated `id` values. Detail/list records contain `id`, `title`, `type`, `in`, `parentId`, `createdAt`, and `updatedAt`.
+List filters: `type`, `year`, `month`, `parentId`, and repeated `id` values. Detail/list records contain `id`, `title`, `description`, `type`, `in`, `parentId`, `createdAt`, and `updatedAt`.
 
 ## Tasks
 
 POST/GET `/tasks`; GET/PUT/DELETE `/tasks/{id}`.
 
-Create/update fields: `title`, nullable `notes`, nullable `goalId`, required `on` (`YYYY-MM-DD`), optional `weekStart`, and nullable `start`/`end`. Goal links may reference either yearly or monthly goals. Times must be supplied together, with end after start; `HH:mm` and `HH:mm:ss` are accepted and normalized to seconds. Omitted `weekStart` is calculated as the Monday of `on`; an explicit value must match that Monday. PUT also accepts `completed` (defaults to false).
+Create/update fields: `title`, nullable `description`, nullable `goalId`, required `on` (`YYYY-MM-DD`), optional `weekStart`, and nullable `start`/`end`. Goal links may reference either yearly or monthly goals. Times must be supplied together, with end after start; `HH:mm` and `HH:mm:ss` are accepted and normalized to seconds. Omitted `weekStart` is calculated as the Monday of `on`; an explicit value must match that Monday. PUT also accepts `completed` (defaults to false).
 
 List filters: `goalId`, `goalTree` (the goal and its direct child goals), `completed`, `on`, and `weekStart`. Detail/list records include the editable fields, `id`, `completed`, `createdAt`, and `updatedAt`. The backend allows overlapping task times.
+
+Descriptions store raw Markdown in PostgreSQL `TEXT`, with a maximum of 65,535 UTF-8 bytes (not characters). Whitespace and Markdown formatting are preserved. Descriptions must be valid UTF-8 CommonMark; unmatched formatting is treated as literal text. Raw HTML, control characters other than tabs/newlines, and unsafe link/image destinations are rejected with HTTP 422. Allowed URL schemes are HTTP, HTTPS, and mailto, plus relative links; protocol-relative URLs are rejected. Code examples may contain literal HTML. Renderers must keep raw HTML disabled and apply safe URL handling. Omitted or null descriptions are stored as null; empty strings are accepted. PUT omission/null clears the description. Existing records receive null descriptions.
 
 ## Responses and updates
 
@@ -44,7 +46,7 @@ List data is an array (including `[]` for no matches). GET detail data is one re
 
 Create/read/update/task-delete return HTTP 200. Goal-delete returns HTTP 202. Invalid JSON, identifiers or filters return 400; domain validation returns 422; missing resources return 404; unexpected failures return 500. Error envelopes use `is_success:false` and a user-readable `message`.
 
-PUT replaces editable fields: send the full desired resource, including completion, notes and links. Deleting a goal transactionally clears its links on child goals and tasks, preserving those records.
+PUT replaces editable fields: send the full desired resource, including completion, description and links. Deleting a goal transactionally clears its links on child goals and tasks, preserving those records.
 
 Calendars and history are client views of goal periods and task date/time fields. There are no dedicated calendar, scheduling, or completion endpoints.
 

@@ -36,7 +36,7 @@ func (s *useCase) handle(ctx context.Context, r input) (output, error) {
 		parent = &value
 	}
 
-	if e := g.Edit(r.Title, r.Type, parent, r.In); e != nil {
+	if e := g.Edit(r.Title, r.Type, parent, r.In, r.Description); e != nil {
 		logger.Warn("Invalid domain input", "error", e)
 		return out, e
 	}

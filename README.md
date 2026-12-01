@@ -12,7 +12,16 @@ export DATABASE_URL='postgresql://postgres:password@host:5432/postgres?sslmode=r
 go run . serve
 ```
 
-The default address is `127.0.0.1:5100`. Set `DATABASE_URL` to your Supabase PostgreSQL connection URL. Configuration comes from environment variables through `config.Load()`, with defaults for optional values. Invalid integer syntax falls back to the default, following the insight-hub pattern; invalid port ranges and database settings are rejected at startup. The application expects the database schema to be provisioned externally. The root `main.go` calls `cmd.Run`; `cmd/main.go` owns application wiring and graceful lifecycle management. Run with no arguments or `serve`; logs use `log/slog`.
+For local PostgreSQL in Docker:
+
+```sh
+docker compose -f deploy/compose.dependencies.yml up -d --wait
+DATABASE_URL='postgresql://atm:atm-local-change-me@127.0.0.1:5433/atm?sslmode=disable' go run . serve
+```
+
+The dependency container loads the table schemas on first initialization and persists data in a Docker volume. Set `ATM_DB_PASSWORD` to override its local default and use the same password in `DATABASE_URL`.
+
+The default address is `127.0.0.1:5100`. Set `DATABASE_URL` to your Supabase PostgreSQL connection URL. Configuration comes from environment variables through `config.Load()`, with defaults for optional values. Invalid integer syntax falls back to the default, following the insight-hub pattern; invalid port ranges and database settings are rejected at startup. The application expects the database schema to be provisioned externally. The `migrations/` directory contains current table schemas (`goals.sql`, `tasks.sql`, and `outbox.sql`), rather than versioned migrations. Apply `goals.sql` before `tasks.sql`; the goals schema also defines their shared audit function. The root `main.go` calls `cmd.Run`; `cmd/main.go` owns application wiring and graceful lifecycle management. Run with no arguments or `serve`; logs use `log/slog`.
 
 Apply migration 000004 before starting this version. Register and log in to obtain a 24-hour bearer token for goal and task requests. Existing records keep their original owner IDs as login-disabled accounts. See [account endpoints](docs/API.md#accounts).
 
@@ -38,8 +47,7 @@ Test source files are removed after successful verification and builds under the
 See [API examples](ATM.http) and [API details](docs/API.md).
 
 Dependency wiring starts in `cmd/main.go`: infrastructure is created first,
-then repositories, use cases, and HTTP routes. Each existing `module.go` is an
-ordinary Go function that returns its objects or registers its routes.
+then repositories, use cases, and HTTP routes. Each use-case `module.go` is an ordinary Go function that returns its handler. The HTTP delivery package owns mux creation and route registration through `Start(ctx, Params)`.
 For example, `goallist.Module(goallist.Params{Goals: repositories.Goals})`
 constructs a goal-list handler with its repository, using the same constructor
 injection idea as passing dependencies with `new` in .NET. All dependencies are
