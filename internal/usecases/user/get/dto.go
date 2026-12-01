@@ -1,9 +1,9 @@
 package get
 
-type input struct {
+type Input struct {
 	UserID string `json:"-"`
 }
-type output struct {
+type Output struct {
 	ID    string `json:"id"`
 	Email string `json:"email"`
 }

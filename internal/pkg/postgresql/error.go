@@ -28,6 +28,7 @@ func RepositoryError(err error, entity string) error {
 		errors.Is(err, gorm.ErrCheckConstraintViolated) {
 		return apperr.DomainError(errors.New(entity + " violates a database constraint"))
 	}
+
 	var postgresError *pgconn.PgError
 	if errors.As(err, &postgresError) {
 		switch postgresError.Code {

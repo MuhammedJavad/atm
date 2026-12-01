@@ -7,15 +7,19 @@ import (
 )
 
 func (s *useCase) handle(ctx context.Context, r input) (output, error) {
-	a, err := s.Users.Get(ctx, r.UserID)
-	if err == nil {
-		if !a.Verify(r.Password) {
-			return output{}, user.Unauthorized
-		}
-		err = s.Users.Delete(ctx, r.UserID)
-	}
+	logger := s.Logger.With("handler", "user.delete")
+	u, err := s.Users.Get(ctx, user.GetInput{ID: r.UserID})
 	if err != nil {
+		logger.ErrorContext(ctx, "Failed to load user", "error", err)
 		return output{}, err
 	}
-	return output{ID: a.ID, Email: a.Email}, nil
+	if err := u.Delete(r.Password); err != nil {
+		logger.WarnContext(ctx, "User deletion denied")
+		return output{}, err
+	}
+	if err := s.Users.Delete(ctx, r.UserID); err != nil {
+		logger.ErrorContext(ctx, "Failed to delete user", "error", err)
+		return output{}, err
+	}
+	return output{ID: u.ID, Email: u.Email}, nil
 }

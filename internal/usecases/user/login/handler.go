@@ -2,27 +2,22 @@ package login
 
 import (
 	"context"
-	"errors"
 
 	"github.com/MuhammedJavad/atm/internal/domain/user"
+	errors "github.com/MuhammedJavad/atm/internal/pkg/err"
 )
 
 func (s *useCase) handle(ctx context.Context, r input) (output, error) {
-	email, err := user.NormalizeEmail(r.Email)
+	logger := s.Logger.With("handler", "user.login")
+
+	u, err := s.Users.Get(ctx, user.GetInput{Email: r.Email})
 	if err != nil {
-		return output{}, user.Unauthorized
+		logger.ErrorContext(ctx, "Failed to load user", "error", err)
+		return output{}, errors.AccessDenied()
 	}
-	a, err := s.Users.GetByEmail(ctx, email)
-	if errors.Is(err, user.Unauthorized) {
-		a.PasswordHash = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"
+	if !u.Verify(r.Password) {
+		logger.WarnContext(ctx, "Login denied")
+		return output{}, errors.AccessDenied()
 	}
-	if err == nil || errors.Is(err, user.Unauthorized) {
-		if !a.Verify(r.Password) || err != nil {
-			return output{}, user.Unauthorized
-		}
-	}
-	if err != nil {
-		return output{}, err
-	}
-	return output{ID: a.ID, Email: a.Email}, nil
+	return output{ID: u.ID, Email: u.Email}, nil
 }

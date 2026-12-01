@@ -1,31 +1,31 @@
-package public
+package http
 
 import (
 	"context"
 	"errors"
-	"github.com/MuhammedJavad/atm/internal/delivery/http/session"
 	"log/slog"
 	"net/http"
 	"time"
 
 	"gorm.io/gorm"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+
 	"github.com/MuhammedJavad/atm/config"
 	"github.com/MuhammedJavad/atm/internal/delivery/http/middleware"
 	"github.com/MuhammedJavad/atm/internal/pkg/httpx"
 	"github.com/MuhammedJavad/atm/internal/usecases"
+	"github.com/MuhammedJavad/atm/pkg/jwt"
 	"github.com/MuhammedJavad/atm/pkg/metrics"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 type Params struct {
-	Sessions *session.Manager
-	Config   *config.Config
-	DB       *gorm.DB
-	Handlers usecases.Handlers
-	Metrics  *metrics.Metrics
-	Logger   *slog.Logger
-	// engine   *http.ServeMux
+	Config    *config.Config
+	DB        *gorm.DB
+	Handlers  usecases.Handlers
+	Metrics   *metrics.Metrics
+	Logger    *slog.Logger
+	Signatory jwt.Signatory
 }
 
 type Server struct {
@@ -57,19 +57,19 @@ func newServer(p Params) *Server {
 	}
 
 	register := func(pattern, endpoint string, handler http.HandlerFunc) {
-		public(pattern, endpoint, middleware.Auth(p.Sessions, handler))
+		public(pattern, endpoint, middleware.Auth(p.Handlers.UserSubject, handler))
 	}
 	public("POST /api/v1/users", "user.register", p.Handlers.RegisterUser)
 	public("POST /api/v1/sessions", "user.login", p.Handlers.LoginUser)
 	register("GET /api/v1/users/me", "user.me", p.Handlers.GetUser)
 	register("DELETE /api/v1/users/me", "user.delete", p.Handlers.DeleteUser)
-	register("DELETE /api/v1/sessions/current", "user.logout", func(w http.ResponseWriter, r *http.Request) {
-		if err := p.Sessions.Revoke(r.Context(), middleware.Bearer(r)); err != nil {
-			httpx.WriteError(w, err)
-			return
-		}
-		w.WriteHeader(http.StatusNoContent)
-	})
+	register(
+		"DELETE /api/v1/sessions/current",
+		"user.logout",
+		func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusNoContent)
+		},
+	)
 	register("GET /api/v1/goals", "goal.list", p.Handlers.ListGoal)
 	register("GET /api/v1/goals/{id}", "goal.get", p.Handlers.GetGoal)
 	register("GET /api/v1/tasks", "task.list", p.Handlers.ListTask)
@@ -81,6 +81,7 @@ func newServer(p Params) *Server {
 	register("PUT /api/v1/tasks/{id}", "task.edit", p.Handlers.EditTask)
 	register("DELETE /api/v1/tasks/{id}", "task.delete", p.Handlers.DeleteTask)
 	registerMetrics(engine, p)
+
 	return &Server{
 		http: &http.Server{
 			Handler:           middleware.LocalWeb(engine),
@@ -109,16 +110,12 @@ func readiness(db *gorm.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 		defer cancel()
+
 		pool, err := db.DB()
 		if err == nil {
 			err = pool.PingContext(ctx)
 		}
-		if err == nil {
-			err = db.WithContext(ctx).Exec("SELECT id FROM goals LIMIT 1").Error
-		}
-		if err == nil {
-			err = db.WithContext(ctx).Exec("SELECT id FROM tasks LIMIT 1").Error
-		}
+
 		if err != nil {
 			httpx.Write(w, http.StatusServiceUnavailable, httpx.SadResponse("Unavailable"))
 			return

@@ -18,7 +18,9 @@ import (
 
 const MaxBytes = 65535
 
-var ErrInvalid = errors.New("description must be valid UTF-8 CommonMark, contain no raw HTML or unsafe URLs, and not exceed 65535 bytes")
+var ErrInvalid = errors.New(
+	"description must be valid UTF-8 CommonMark, contain no raw HTML or unsafe URLs, and not exceed 65535 bytes",
+)
 
 // Text stores immutable Markdown. Its zero value is an empty description.
 // CommonMark treats unmatched formatting delimiters as literal text.

@@ -2,12 +2,16 @@ package get
 
 import (
 	"context"
+
+	"github.com/MuhammedJavad/atm/internal/domain/user"
 )
 
-func (s *useCase) handle(ctx context.Context, r input) (output, error) {
-	a, err := s.Users.Get(ctx, r.UserID)
+func (s *UseCase) Execute(ctx context.Context, r Input) (Output, error) {
+	logger := s.Logger.With("handler", "user.get")
+	u, err := s.Users.Get(ctx, user.GetInput{ID: r.UserID})
 	if err != nil {
-		return output{}, err
+		logger.ErrorContext(ctx, "Failed to load user", "error", err)
+		return Output{}, err
 	}
-	return output{ID: a.ID, Email: a.Email}, nil
+	return Output{ID: u.ID, Email: u.Email}, nil
 }

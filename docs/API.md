@@ -9,10 +9,10 @@ All paths below are relative to `/api/v1`.
 | POST | `/users` | Send `email` and `password` as JSON. Returns 201 with account ID and normalized email, or 409 for a duplicate email. Passwords must be 12–72 bytes. |
 | POST | `/sessions` | Send the same credentials. Returns 200 with a signed JWT in `data.token`, valid for 24 hours. |
 | GET | `/users/me` | Returns the signed-in account ID and email. |
-| DELETE | `/sessions/current` | Revokes the current token and returns 204. Other devices stay signed in. |
-| DELETE | `/users/me` | Send the current password in a JSON object. Deletes the account, its sessions, goals, and tasks in one transaction. Returns 204. |
+| DELETE | `/sessions/current` | Returns 204 without storing or revoking tokens. The client must discard its token; a discarded token remains cryptographically valid until expiration. |
+| DELETE | `/users/me` | Send the current password in a JSON object. Deletes the account, goals, and tasks in one transaction. Returns 204. |
 
-Existing opaque tokens require a fresh login after upgrading.
+Access tokens use HS256 with the configured signing key. `sub` is the account UUID, `iat` is the issuance time, and `exp` is exactly 24 hours later. Tokens expire at `exp` with no grace period. No refresh token is issued and no login/token state is stored. Legacy session tokens require a fresh login after upgrading. Protected routes also require an existing account; deleted accounts receive 401 even if their JWT has not expired.
 
 Send `Authorization: Bearer <token>` on all goal, task, and account requests except registration and login. Invalid credentials or sessions return 401.
 

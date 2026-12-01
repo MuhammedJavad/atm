@@ -16,14 +16,16 @@ For local PostgreSQL in Docker:
 
 ```sh
 docker compose -f deploy/compose.dependencies.yml up -d --wait
+# Generate once and persist across restarts.
+export JWT_SIGNING_KEY="$(openssl rand -hex 32)"
 DATABASE_URL='postgresql://atm:atm-local-change-me@127.0.0.1:5433/atm?sslmode=disable' go run . serve
 ```
 
 The dependency container loads the table schemas on first initialization and persists data in a Docker volume. Set `ATM_DB_PASSWORD` to override its local default and use the same password in `DATABASE_URL`.
 
-The default address is `127.0.0.1:5100`. Set `DATABASE_URL` to your Supabase PostgreSQL connection URL. Configuration comes from environment variables through `config.Load()`, with defaults for optional values. Invalid integer syntax falls back to the default, following the insight-hub pattern; invalid port ranges and database settings are rejected at startup. The application expects the database schema to be provisioned externally. The `migrations/` directory contains current table schemas (`goals.sql`, `tasks.sql`, and `outbox.sql`), rather than versioned migrations. Apply `goals.sql` before `tasks.sql`; the goals schema also defines their shared audit function. The root `main.go` calls `cmd.Run`; `cmd/main.go` owns application wiring and graceful lifecycle management. Run with no arguments or `serve`; logs use `log/slog`.
+The default address is `127.0.0.1:5100`. Set `DATABASE_URL` to your Supabase PostgreSQL connection URL. Configuration comes from environment variables through `config.Load()`, with defaults for optional values. Invalid integer syntax falls back to the default, following the insight-hub pattern; invalid port ranges and database settings are rejected at startup. The application expects the database schema to be provisioned externally. The `migrations/` directory contains current table schemas, one file per table, with no versioned up/down migrations. Provision a fresh database in this order: `users.sql`, `goals.sql`, `tasks.sql`, `outbox.sql`. The goals schema also defines the shared audit function. The root `main.go` calls `cmd.Run`; `cmd/main.go` owns application wiring and graceful lifecycle management. Run with no arguments or `serve`; logs use `log/slog`.
 
-Apply migration 000004 before starting this version. Register and log in to obtain a 24-hour bearer token for goal and task requests. Existing records keep their original owner IDs as login-disabled accounts. See [account endpoints](docs/API.md#accounts).
+Fresh Docker databases load the table schemas automatically. These are schema definitions for new databases; do not replay them over an existing database. Existing account data is preserved. Register and log in to obtain a stateless 24-hour JWT bearer token for goal and task requests. Existing records keep their original owner IDs as login-disabled accounts. See [account endpoints](docs/API.md#accounts).
 
 Business routes under `/api/v1`:
 

@@ -17,8 +17,9 @@ func (s *useCase) handler(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, err)
 		return
 	}
-	token, err := s.Issue(r.Context(), out.ID)
+	token, err := s.Signatory.Issue(r.Context(), out.ID)
 	if err != nil {
+		s.Logger.ErrorContext(r.Context(), "Failed to issue token", "handler", "user.login", "error", err)
 		httpx.WriteError(w, err)
 		return
 	}

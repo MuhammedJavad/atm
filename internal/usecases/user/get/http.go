@@ -6,10 +6,10 @@ import (
 	"github.com/MuhammedJavad/atm/internal/pkg/httpx"
 )
 
-func (s *useCase) handler(w http.ResponseWriter, r *http.Request) {
-	var in input
+func (s *UseCase) Handler(w http.ResponseWriter, r *http.Request) {
+	var in Input
 	in.UserID = httpx.User(r)
-	out, err := s.handle(r.Context(), in)
+	out, err := s.Execute(r.Context(), in)
 	if err != nil {
 		httpx.WriteError(w, err)
 		return

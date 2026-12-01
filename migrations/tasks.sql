@@ -5,7 +5,7 @@ CREATE TABLE tasks (
     title VARCHAR(300) NOT NULL,
     description TEXT,
     goal_id BIGINT,
-    user_id UUID NOT NULL,
+    user_id UUID NOT NULL CONSTRAINT tasks_owner_fk REFERENCES users (id) ON DELETE CASCADE,
     completed BOOLEAN NOT NULL DEFAULT FALSE,
     week_start DATE NOT NULL,
     "on" DATE NOT NULL,

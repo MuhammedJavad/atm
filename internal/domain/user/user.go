@@ -1,54 +1,69 @@
 package user
 
 import (
-	"errors"
-
-	"github.com/google/uuid"
-
+	apperr "github.com/MuhammedJavad/atm/internal/pkg/err"
 	"net/mail"
 	"strings"
 
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
-
-	apperr "github.com/MuhammedJavad/atm/internal/pkg/err"
 )
 
-type Account struct {
-	ID           string `json:"id"`
-	Email        string `json:"email"`
-	PasswordHash string `json:"-"`
+type User struct {
+	ID           string
+	Email        string
+	PasswordHash string
 }
 
-var Unauthorized = &apperr.Error{Status: 401, Message: "Invalid credentials or session"}
+func New(email, password string) (u User, e error) {
+	if e = u.setEmail(email); e != nil {
+		return u, e
+	}
+	if e = u.setPassword(password); e != nil {
+		return u, e
+	}
+	u.ID = uuid.NewString()
+	return u, nil
+}
 
 func NormalizeEmail(email string) (string, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
-	addr, err := mail.ParseAddress(email)
-	if err != nil || addr.Address != email || len(email) > 254 {
-		return "", apperr.DomainError(errors.New("enter a valid email address"))
+	address, err := mail.ParseAddress(email)
+	if err != nil || address.Address != email || len(email) > 254 {
+		return "", ErrInvalidEmail
 	}
 	return email, nil
 }
-func hashPassword(password string) (string, error) {
-	if len(password) < 12 || len(password) > 72 {
-		return "", apperr.DomainError(errors.New("password must contain 12 to 72 bytes"))
+
+func (u *User) setEmail(email string) error {
+	normalized, err := NormalizeEmail(email)
+	if err != nil {
+		return err
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	return string(hash), err
-}
-func (a Account) Verify(password string) bool {
-	return len(password) <= 72 &&
-		bcrypt.CompareHashAndPassword([]byte(a.PasswordHash), []byte(password)) == nil
+	u.Email = normalized
+	return nil
 }
 
-func New(email, password string) (Account, error) {
-	email, err := NormalizeEmail(email)
-	if err != nil {
-		return Account{}, err
+func (u *User) setPassword(password string) error {
+	if len(password) < 12 || len(password) > 72 {
+		return ErrInvalidPassword
 	}
-	hash, err := hashPassword(password)
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
-		return Account{}, err
+		return err
 	}
-	return Account{ID: uuid.NewString(), Email: email, PasswordHash: hash}, nil
+	u.PasswordHash = string(hash)
+	return nil
+}
+
+func (u User) Verify(password string) bool {
+	return len(password) <= 72 &&
+		bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)) == nil
+}
+
+func (u User) Delete(password string) error {
+	if !u.Verify(password) {
+		return apperr.Unauthorized()
+	}
+	return nil
 }

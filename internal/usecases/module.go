@@ -4,12 +4,12 @@ import (
 	"log/slog"
 	"net/http"
 
-	"context"
-
 	userdelete "github.com/MuhammedJavad/atm/internal/usecases/user/delete"
 	userget "github.com/MuhammedJavad/atm/internal/usecases/user/get"
 	userlogin "github.com/MuhammedJavad/atm/internal/usecases/user/login"
 	userregister "github.com/MuhammedJavad/atm/internal/usecases/user/register"
+	"github.com/MuhammedJavad/atm/internal/usecases/user/subject"
+	"github.com/MuhammedJavad/atm/pkg/jwt"
 
 	"github.com/MuhammedJavad/atm/internal/repository"
 
@@ -26,6 +26,7 @@ import (
 )
 
 type Handlers struct {
+	UserSubject                                  http.HandlerFunc
 	RegisterUser, LoginUser, GetUser, DeleteUser http.HandlerFunc
 	ListGoal                                     http.HandlerFunc
 	GetGoal                                      http.HandlerFunc
@@ -43,22 +44,24 @@ type Handlers struct {
 func Module(
 	repositories repository.Repositories,
 	logger *slog.Logger,
-	issue func(context.Context, string) (string, error),
+	signatory jwt.Signatory,
 ) Handlers {
+	lookup := userget.New(userget.Params{Users: repositories.Users, Logger: logger})
 	return Handlers{
-		RegisterUser: userregister.Module(userregister.Params{Users: repositories.Users}),
-		LoginUser:    userlogin.Module(userlogin.Params{Users: repositories.Users, Issue: issue}),
-		GetUser:      userget.Module(userget.Params{Users: repositories.Users}),
-		DeleteUser:   userdelete.Module(userdelete.Params{Users: repositories.Users}),
-		ListGoal:     goallist.Module(goallist.Params{Goals: repositories.Goals}),
-		GetGoal:      goalget.Module(goalget.Params{Goals: repositories.Goals}),
+		UserSubject:  subject.Module(subject.Params{Users: repositories.Users, Signatory: signatory, Logger: logger}),
+		RegisterUser: userregister.Module(userregister.Params{Users: repositories.Users, Logger: logger}),
+		LoginUser:    userlogin.Module(userlogin.Params{Users: repositories.Users, Signatory: signatory, Logger: logger}),
+		GetUser:      lookup.Handler,
+		DeleteUser:   userdelete.Module(userdelete.Params{Users: repositories.Users, Logger: logger}),
+		ListGoal:     goallist.Module(goallist.Params{Goals: repositories.Goals, Logger: logger}),
+		GetGoal:      goalget.Module(goalget.Params{Goals: repositories.Goals, Logger: logger}),
 		AddGoal:      goaladd.Module(goaladd.Params{Goals: repositories.Goals, Logger: logger}),
 		EditGoal:     goaledit.Module(goaledit.Params{Goals: repositories.Goals, Logger: logger}),
 		DeleteGoal: goaldelete.Module(
 			goaldelete.Params{Goals: repositories.Goals, Logger: logger},
 		),
-		ListTask: tasklist.Module(tasklist.Params{Tasks: repositories.Tasks}),
-		GetTask:  taskget.Module(taskget.Params{Tasks: repositories.Tasks}),
+		ListTask: tasklist.Module(tasklist.Params{Tasks: repositories.Tasks, Logger: logger}),
+		GetTask:  taskget.Module(taskget.Params{Tasks: repositories.Tasks, Logger: logger}),
 		AddTask: taskadd.Module(
 			taskadd.Params{Goals: repositories.Goals, Tasks: repositories.Tasks, Logger: logger},
 		),

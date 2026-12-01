@@ -8,6 +8,7 @@ services:
       APP_ENVIRONMENT: production
       APP_SERVER_HTTP_HOST: 0.0.0.0
       APP_SERVER_HTTP_PORT: 5100
+      JWT_SIGNING_ALGORITHM: HS256
       JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?Set a random signing key of at least 32 bytes}
       DATABASE_URL: ${DATABASE_URL:?Set the Supabase PostgreSQL connection URL}
     ports: ["127.0.0.1:5100:5100"]

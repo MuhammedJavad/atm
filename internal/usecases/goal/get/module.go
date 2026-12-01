@@ -1,11 +1,13 @@
 package get
 
-import "net/http"
+import (
+	"log/slog"
+	"net/http"
+)
 
-// Module constructs the use case and exposes its HTTP handler.
-func Module(params Params) http.HandlerFunc {
-	useCase := &useCase{
-		Goals: params.Goals,
+func Module(p Params) http.HandlerFunc {
+	if p.Logger == nil {
+		p.Logger = slog.Default()
 	}
-	return useCase.handler
+	return (&useCase{p}).handler
 }

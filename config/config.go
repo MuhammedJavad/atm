@@ -5,14 +5,20 @@ import (
 	"net/url"
 	"os"
 	"strconv"
+	"time"
 )
 
 type (
 	Config struct {
-		JWTSecret string
-		Database  Database
-		App       App
-		Serve     Serve
+		Authentication Authentication
+		Database       Database
+		App            App
+		Serve          Serve
+	}
+	Authentication struct {
+		SigningKey       string
+		SigningAlgorithm string
+		AccessLifetime time.Duration
 	}
 	Database struct {
 		URL     string
@@ -31,7 +37,10 @@ func (w Serve) Address() string { return fmt.Sprintf("%s:%d", w.Host, w.Port) }
 // Load reads environment variables with defaults, following insight-hub's config pattern.
 func Load() *Config {
 	return &Config{
-		JWTSecret: os.Getenv("JWT_SIGNING_KEY"),
+		Authentication: Authentication{
+			SigningKey:       os.Getenv("JWT_SIGNING_KEY"),
+			SigningAlgorithm: getString("JWT_SIGNING_ALGORITHM", "HS256"),
+		},
 		Database: Database{
 			URL:     getString("DATABASE_URL", ""),
 			MaxOpen: getInt("DB_MAX_OPEN_CONNS", 20),
@@ -60,7 +69,10 @@ func getInt(key string, fallback int) int {
 }
 
 func (c *Config) Validate() error {
-	if len(c.JWTSecret) < 32 {
+	if c.Authentication.SigningAlgorithm != "HS256" {
+		return fmt.Errorf("JWT_SIGNING_ALGORITHM must be HS256")
+	}
+	if len(c.Authentication.SigningKey) < 32 {
 		return fmt.Errorf("JWT_SIGNING_KEY must contain at least 32 bytes")
 	}
 	if c.Serve.Port < 1 || c.Serve.Port > 65535 {

@@ -10,6 +10,7 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ../migrations/users.sql:/docker-entrypoint-initdb.d/00_users.sql:ro
       - ../migrations/goals.sql:/docker-entrypoint-initdb.d/01_goals.sql:ro
       - ../migrations/tasks.sql:/docker-entrypoint-initdb.d/02_tasks.sql:ro
       - ../migrations/outbox.sql:/docker-entrypoint-initdb.d/03_outbox.sql:ro

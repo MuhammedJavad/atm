@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/MuhammedJavad/atm/internal/delivery/http/session"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -12,15 +11,17 @@ import (
 	"time"
 
 	"github.com/MuhammedJavad/atm/config"
-	delivery "github.com/MuhammedJavad/atm/internal/delivery/http"
+	"github.com/MuhammedJavad/atm/internal/delivery/http"
+
+	"gorm.io/gorm"
 
 	"github.com/MuhammedJavad/atm/internal/pkg/postgresql"
 	"github.com/MuhammedJavad/atm/internal/repository"
 	"github.com/MuhammedJavad/atm/internal/usecases"
 	"github.com/MuhammedJavad/atm/pkg/ddd"
+	"github.com/MuhammedJavad/atm/pkg/jwt"
 	"github.com/MuhammedJavad/atm/pkg/metrics"
 	"github.com/MuhammedJavad/atm/pkg/outbox"
-	"gorm.io/gorm"
 )
 
 // Run handles process signals and starts the application.
@@ -57,13 +58,13 @@ func serve(ctx context.Context, cfg *config.Config) (err error) {
 	}
 	defer func() { err = errors.Join(err, postgresql.Close(dependencies.db)) }()
 
-	server, err := delivery.Start(startCtx, delivery.Params{
-		Config:   cfg,
-		DB:       dependencies.db,
-		Handlers: dependencies.handlers,
-		Metrics:  dependencies.metrics,
-		Logger:   dependencies.logger,
-		Sessions: dependencies.sessions,
+	server, err := http.Start(startCtx, http.Params{
+		Config:    cfg,
+		DB:        dependencies.db,
+		Handlers:  dependencies.handlers,
+		Metrics:   dependencies.metrics,
+		Logger:    dependencies.logger,
+		Signatory: dependencies.signatory,
 	})
 	if err != nil {
 		return err
@@ -81,14 +82,13 @@ func serve(ctx context.Context, cfg *config.Config) (err error) {
 }
 
 type deps struct {
-	sessions *session.Manager
-	db       *gorm.DB
-	metrics  *metrics.Metrics
-	logger   *slog.Logger
-	uow      ddd.UnitOfWork
-	outbox   outbox.Outbox
-	deps     *deps
-	handlers usecases.Handlers
+	db        *gorm.DB
+	metrics   *metrics.Metrics
+	logger    *slog.Logger
+	uow       ddd.UnitOfWork
+	outbox    outbox.Outbox
+	handlers  usecases.Handlers
+	signatory jwt.Signatory
 }
 
 // createDependencies constructs infrastructure, repositories, and operation handlers.
@@ -106,7 +106,14 @@ func createDependencies(ctx context.Context, cfg *config.Config) (deps, error) {
 	d.uow = postgresql.NewUnitOfWork(d.db)
 	d.outbox = postgresql.NewOutbox(d.db)
 
-	d.sessions = session.New(d.db, cfg.JWTSecret)
-	d.handlers = usecases.Module(repository.Module(d.db, d.metrics), d.logger, d.sessions.Issue)
+	repositories := repository.Module(d.db, d.metrics)
+	d.signatory, err = jwt.New(
+		cfg.Authentication.SigningKey,
+		cfg.Authentication.SigningAlgorithm,
+		cfg.Authentication.AccessLifetime)
+	if err != nil {
+		return d, err
+	}
+	d.handlers = usecases.Module(repositories, d.logger, d.signatory)
 	return d, nil
 }

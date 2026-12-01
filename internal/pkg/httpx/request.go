@@ -1,6 +1,7 @@
 package httpx
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -19,7 +20,11 @@ func User(r *http.Request) string {
 	return id
 }
 
-func ReadJsonBody[T interface{}](r *http.Request, req *T) error {
+func SetUser(r *http.Request, id string) {
+	*r = *r.WithContext(context.WithValue(r.Context(), UserID, id))
+}
+
+func ReadJsonBody[T any](r *http.Request, req *T) error {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		return err
@@ -55,9 +60,5 @@ func ReadJsonBody[T interface{}](r *http.Request, req *T) error {
 	if err != nil {
 		return err
 	}
-	if err := json.Unmarshal(body, req); err != nil {
-		return err
-	}
-
-	return nil
+	return json.Unmarshal(body, req)
 }
