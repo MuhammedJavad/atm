@@ -40,6 +40,7 @@ func Load() *Config {
 		Authentication: Authentication{
 			SigningKey:       os.Getenv("JWT_SIGNING_KEY"),
 			SigningAlgorithm: getString("JWT_SIGNING_ALGORITHM", "HS256"),
+			AccessLifetime: 24 * time.Hour,
 		},
 		Database: Database{
 			URL:     getString("DATABASE_URL", ""),
