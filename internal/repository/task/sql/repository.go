@@ -1,4 +1,4 @@
-package postgresql
+package sql
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/MuhammedJavad/atm/internal/domain/task"
-	dbcontext "github.com/MuhammedJavad/atm/internal/pkg/postgresql"
+	dbcontext "github.com/MuhammedJavad/atm/internal/pkg/database"
 	"github.com/MuhammedJavad/atm/pkg/metrics"
 )
 

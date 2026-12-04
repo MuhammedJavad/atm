@@ -4,3 +4,8 @@
 atm.env
 coverage.out
 .DS_Store
+
+# Local SQLite databases
+*.db
+*.db-shm
+*.db-wal

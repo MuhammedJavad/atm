@@ -15,7 +15,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/MuhammedJavad/atm/internal/pkg/postgresql"
+	"github.com/MuhammedJavad/atm/internal/pkg/database"
 	"github.com/MuhammedJavad/atm/internal/repository"
 	"github.com/MuhammedJavad/atm/internal/usecases"
 	"github.com/MuhammedJavad/atm/pkg/ddd"
@@ -56,7 +56,7 @@ func serve(ctx context.Context, cfg *config.Config) (err error) {
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, postgresql.Close(dependencies.db)) }()
+	defer func() { err = errors.Join(err, database.Close(dependencies.db)) }()
 
 	server, err := http.Start(startCtx, http.Params{
 		Config:    cfg,
@@ -96,15 +96,15 @@ func createDependencies(ctx context.Context, cfg *config.Config) (deps, error) {
 	var d deps
 	var err error
 
-	d.db, err = postgresql.New(ctx, cfg)
+	d.db, err = database.New(ctx, cfg)
 	if err != nil {
 		return d, err
 	}
 
 	d.metrics = metrics.New()
 	d.logger = slog.New(slog.NewJSONHandler(os.Stderr, nil))
-	d.uow = postgresql.NewUnitOfWork(d.db)
-	d.outbox = postgresql.NewOutbox(d.db)
+	d.uow = database.NewUnitOfWork(d.db)
+	d.outbox = database.NewOutbox(d.db)
 
 	repositories := repository.Module(d.db, d.metrics)
 	d.signatory, err = jwt.New(

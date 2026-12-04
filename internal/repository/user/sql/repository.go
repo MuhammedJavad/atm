@@ -1,4 +1,4 @@
-package postgresql
+package sql
 
 import (
 	"context"
@@ -7,8 +7,8 @@ import (
 	"gorm.io/gorm/clause"
 
 	"github.com/MuhammedJavad/atm/internal/domain/user"
+	"github.com/MuhammedJavad/atm/internal/pkg/database"
 	errors "github.com/MuhammedJavad/atm/internal/pkg/err"
-	"github.com/MuhammedJavad/atm/internal/pkg/postgresql"
 )
 
 type Repository struct{ db *gorm.DB }
@@ -17,17 +17,17 @@ func New(db *gorm.DB) user.Repository { return &Repository{db: db} }
 
 func (r *Repository) Create(ctx context.Context, u *user.User) error {
 	model := fromDomain(*u)
-	result := postgresql.DB(ctx, r.db).
+	result := database.DB(ctx, r.db).
 		Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "email"}}, DoNothing: true}).
 		Create(&model)
 	if result.Error == nil && result.RowsAffected == 0 {
 		return errors.Conflict("Email already registered")
 	}
-	return postgresql.RepositoryError(result.Error, "user")
+	return database.RepositoryError(result.Error, "user")
 }
 
 func (r *Repository) Get(ctx context.Context, in user.GetInput) (user.User, error) {
-	query := postgresql.DB(ctx, r.db)
+	query := database.DB(ctx, r.db)
 	if in.ID != "" {
 		query = query.Where("id = ?", in.ID)
 	} else {
@@ -41,12 +41,12 @@ func (r *Repository) Get(ctx context.Context, in user.GetInput) (user.User, erro
 	var model userModel
 	result := query.Take(&model)
 
-	return model.toDomain(), postgresql.RepositoryError(result.Error, "user")
+	return model.toDomain(), database.RepositoryError(result.Error, "user")
 }
 
 func (r *Repository) Delete(ctx context.Context, id string) error {
-	return postgresql.RepositoryError(
-		postgresql.DB(ctx, r.db).Where("id = ?", id).Delete(&userModel{}).Error,
+	return database.RepositoryError(
+		database.DB(ctx, r.db).Where("id = ?", id).Delete(&userModel{}).Error,
 		"user",
 	)
 }

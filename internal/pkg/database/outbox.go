@@ -1,4 +1,4 @@
-package postgresql
+package database
 
 import (
 	"context"
@@ -36,6 +36,10 @@ func (r *obRecord) commit(failure error) {
 
 	now := time.Now()
 	r.ProcessedAt = &now
+}
+
+func NewOutbox(db *gorm.DB) outbox.Outbox {
+	return newOutbox(db)
 }
 
 func newRecord(m outbox.Message) obRecord {

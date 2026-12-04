@@ -4,12 +4,12 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/MuhammedJavad/atm/internal/domain/user"
-	userpg "github.com/MuhammedJavad/atm/internal/repository/user/postgresql"
+	usersql "github.com/MuhammedJavad/atm/internal/repository/user/sql"
 
 	"github.com/MuhammedJavad/atm/internal/domain/goal"
 	"github.com/MuhammedJavad/atm/internal/domain/task"
-	goalpostgresql "github.com/MuhammedJavad/atm/internal/repository/goal/postgresql"
-	taskpostgresql "github.com/MuhammedJavad/atm/internal/repository/task/postgresql"
+	goalsql "github.com/MuhammedJavad/atm/internal/repository/goal/sql"
+	tasksql "github.com/MuhammedJavad/atm/internal/repository/task/sql"
 	"github.com/MuhammedJavad/atm/pkg/metrics"
 )
 
@@ -19,11 +19,11 @@ type Repositories struct {
 	Tasks task.Repository
 }
 
-// Module shares one database and metrics instance across both repositories.
+// Module shares one database and metrics instance across all repositories.
 func Module(db *gorm.DB, metrics *metrics.Metrics) Repositories {
 	return Repositories{
-		Users: userpg.New(db),
-		Goals: goalpostgresql.New(db, metrics),
-		Tasks: taskpostgresql.New(db, metrics),
+		Users: usersql.New(db),
+		Goals: goalsql.New(db, metrics),
+		Tasks: tasksql.New(db, metrics),
 	}
 }

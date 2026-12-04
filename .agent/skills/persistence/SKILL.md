@@ -5,14 +5,14 @@ description: Change PostgreSQL repositories, GORM mappings, SQL migrations, tran
 
 # PostgreSQL changes
 
-Read the affected domain repository contract, adapter under `internal/repository/<resource>/postgresql`, and relevant SQL in `migrations/`. Shared CRUD lives in `internal/pkg/postgresql/repository.go`; adapters own models, conversions, filters, and update maps.
+Read the affected domain repository contract, adapter under `internal/repository/<resource>/sql`, and relevant SQL in `migrations/`. Shared CRUD lives in `internal/pkg/database/repository.go`; adapters own models, conversions, filters, and update maps.
 
 ## Persistence invariants
 
 - Scope user-owned reads/writes by `user_id`, including custom filters and relationship lookups. Domain repository contracts declare CRUD methods explicitly.
-- Route participating queries through `internal/pkg/postgresql.DB(ctx, fallback)` to join context-carried transactions.
+- Route participating queries through `internal/pkg/database.DB(ctx, fallback)` to join context-carried transactions.
 - Use `ddd.UnitOfWork.Within` for multiple related writes. Pass its callback context to all repository/outbox operations; do not retain it after the callback. Single independent writes can call repositories directly. Nested units use savepoints.
-- Map database failures through `RepositoryError` at the persistence boundary. Inspect `internal/pkg/postgresql/error.go` before adding error cases. Shared error types/constructors live in `internal/pkg/err`; preserve HTTP statuses and messages when updating imports and callers.
+- Map database failures through `RepositoryError` at the persistence boundary. Inspect `internal/pkg/database/error.go` before adding error cases. Shared error types/constructors live in `internal/pkg/err`; preserve HTTP statuses and messages when updating imports and callers.
 - Keep DAO fields, domain conversions, and `Changes` maps aligned. Map updates persist zero values and NULLs; GORM struct updates can skip `false` and other zero values.
 - Preserve domain-generated IDs and audit timestamps; inspect DAO GORM tags before adding automatic timestamp behavior.
 - Preserve date-only planning values and time normalization. Quote reserved columns through GORM's quoting helper as existing filters do, and bind query values.
@@ -23,7 +23,7 @@ Schema provisioning is external; application startup does not run migrations. Ad
 
 Goal deletion relies on `ON DELETE SET NULL` in `migrations/000003_goal_delete_set_null.up.sql`. Preserve child goals/tasks and ownership constraints when changing relationships. `app/goal_delete_test.go` describes observable behavior.
 
-For outbox changes, inspect `pkg/outbox`, `internal/pkg/postgresql/outbox`, and its tests. Business and outbox writes in one transaction must share the callback context.
+For outbox changes, inspect `pkg/outbox`, `internal/pkg/database/outbox`, and its tests. Business and outbox writes in one transaction must share the callback context.
 
 Verify PostgreSQL behavior using `internal/testutil/postgresql.go` with a disposable `ATM_TEST_POSTGRES` URL. Cover rollback, retained links, ownership, or zero-value persistence when those behaviors change. Report skipped database checks explicitly.
 

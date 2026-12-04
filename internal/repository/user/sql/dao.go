@@ -1,4 +1,4 @@
-package postgresql
+package sql
 
 import "github.com/MuhammedJavad/atm/internal/domain/user"
 

@@ -1,4 +1,4 @@
-package postgresql
+package sql
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/MuhammedJavad/atm/internal/domain/goal"
-	dbcontext "github.com/MuhammedJavad/atm/internal/pkg/postgresql"
+	dbcontext "github.com/MuhammedJavad/atm/internal/pkg/database"
 	"github.com/MuhammedJavad/atm/pkg/metrics"
 )
 
@@ -73,7 +73,11 @@ func (r *Repository) List(
 	}
 
 	if f.Month != nil {
-		query = query.Where("EXTRACT(MONTH FROM "+r.quoted("in")+") = ?", *f.Month)
+		if r.db.Name() == "sqlite" {
+			query = query.Where("CAST(strftime('%m', "+r.quoted("in")+") AS INTEGER) = ?", *f.Month)
+		} else {
+			query = query.Where("EXTRACT(MONTH FROM "+r.quoted("in")+") = ?", *f.Month)
+		}
 	}
 
 	var models []goalModel
