@@ -60,7 +60,7 @@ func Load() *Config {
 		App: App{Environment: getString("APP_ENVIRONMENT", "production")},
 		Serve: Serve{
 			Host: getString("APP_SERVER_HTTP_HOST", "127.0.0.1"),
-			Port: getInt("APP_SERVER_HTTP_PORT", 5100),
+			Port: getInt("PORT", getInt("APP_SERVER_HTTP_PORT", 5100)),
 		},
 	}
 }
