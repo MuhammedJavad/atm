@@ -2,13 +2,13 @@ package middleware
 
 import "net/http"
 
-// LocalWeb permits only the two loopback origins used by the Flutter web app.
-func LocalWeb(next http.Handler) http.Handler {
+// LocalWeb permits only the configured web app origin.
+func LocalWeb(next http.Handler, appURL string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
 		if origin != "" {
 			w.Header().Add("Vary", "Origin")
-			if origin != "http://127.0.0.1:8080" && origin != "http://localhost:8080" {
+			if origin != appURL {
 				http.Error(w, "Origin not allowed", http.StatusForbidden)
 				return
 			}

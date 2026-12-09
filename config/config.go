@@ -12,7 +12,6 @@ type (
 	Config struct {
 		Authentication Authentication
 		Database       Database
-		App            App
 		Serve          Serve
 	}
 	Authentication struct {
@@ -27,8 +26,8 @@ type (
 		MaxIdle         int
 		ConnMaxLifetime time.Duration
 	}
-	App   struct{ Environment string }
 	Serve struct {
+		URL  string
 		Host string
 		Port int
 	}
@@ -57,8 +56,8 @@ func Load() *Config {
 			MaxIdle:         getInt("DB_MAX_IDLE_CONNS", maxIdle),
 			ConnMaxLifetime: connMaxLifetime,
 		},
-		App: App{Environment: getString("APP_ENVIRONMENT", "production")},
 		Serve: Serve{
+			URL:  getString("APP_URL", "http://localhost:8080"),
 			Host: getString("APP_SERVER_HTTP_HOST", "127.0.0.1"),
 			Port: getInt("PORT", getInt("APP_SERVER_HTTP_PORT", 5100)),
 		},
