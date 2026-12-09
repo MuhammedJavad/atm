@@ -84,7 +84,7 @@ func newServer(p Params) *Server {
 
 	return &Server{
 		http: &http.Server{
-			Handler:           engine,
+			Handler:           middleware.LocalWeb(engine, p.Config.Serve.URL),
 			ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout:       15 * time.Second,
 			WriteTimeout:      30 * time.Second,

@@ -17,7 +17,12 @@ func LocalWeb(next http.Handler, appURL string) http.Handler {
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 			w.Header().Set("Access-Control-Expose-Headers", "X-Request-ID")
 		}
-		if r.Method == http.MethodOptions && origin != "" {
+		if r.Method == http.MethodOptions &&
+			origin != "" &&
+			r.Header.Get("Access-Control-Request-Method") != "" {
+			w.Header().Add("Vary", "Access-Control-Request-Method")
+			w.Header().Add("Vary", "Access-Control-Request-Headers")
+			w.Header().Set("Access-Control-Max-Age", "600")
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
